@@ -901,7 +901,7 @@ function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:
     return unique.flatMap((value,index)=>index&&value-unique[index-1]>1?[`gap-${value}`,value]:[value]);
   },[currentPage,pageCount]);
   return <section className="previous-page">
-    <div className="previous-heading"><div><span className="history-dot"/>UMTENNIS TRACK RECORD</div>{accuracy!=null&&<strong>{accuracy.toFixed(2)}% <span>{labels.accuracy}</span></strong>}<h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}</div>
+    <div className="previous-heading"><div><span className="history-dot"/>UMTENNIS TRACK RECORD</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong>{accuracy.toFixed(2)}% <span>{labels.accuracy}</span></strong>}</div>
     <div className="history-filter-panel">
       <label className="history-search"><span aria-hidden="true"/><input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder={labels.search} aria-label={labels.search}/>{query&&<button type="button" onClick={()=>{setQuery("");setPage(1);}} aria-label={labels.clear}>×</button>}</label>
       <div className="history-filter-selects">
@@ -1142,13 +1142,14 @@ export function MatchDashboard(){
             <div className="fixture-player"><small>{match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
             <strong className="fixture-probability" style={probabilityTone(match.p1_win_probability)}>{probability(match.p1_win_probability)}</strong>
             <div className="versus">
-              <div className="fixture-center-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
               <b>VS</b>
               <MatchStrength value={match.match_strength}/>
+              <div className="mobile-fixture-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
             </div>
             <strong className="fixture-probability" style={probabilityTone(match.p2_win_probability)}>{probability(match.p2_win_probability)}</strong>
             <div className="fixture-player right"><small>{match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
           </div>
+          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
