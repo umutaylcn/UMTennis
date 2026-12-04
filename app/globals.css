@@ -337,14 +337,22 @@
 .wrong-pick-icon{display:inline-block;font-size:17px;font-weight:900;line-height:9px;vertical-align:-2px}
 
 .elo-archive{width:min(820px,calc(100% - 32px));padding-bottom:64px}
+.fixture-column.elo-rankings{padding-top:clamp(22px,4vw,48px)}
+.elo-ranking-heading{margin:0 0 16px;text-align:center;font-size:clamp(22px,5vw,36px);font-weight:780;line-height:1.15;letter-spacing:-.04em}
 .elo-showroom-link{text-align:center;margin:-9px 0 20px}
 .elo-showroom-link a{display:inline-block;margin:0;font-size:13px}
 .elo-panel{padding:clamp(12px,3vw,24px);border:1px solid var(--line);border-radius:14px;background:var(--glass);backdrop-filter:blur(16px)}
 .elo-panel p{margin:12px 0;color:#d4dfd8;font-size:13px;line-height:1.55}
 .elo-controls,.elo-duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.elo-controls label:last-child{grid-column:1/-1}
 .elo-panel label{display:grid;gap:5px;color:#d4dfd8;font-size:12px;font-weight:750;min-width:0}
 .elo-panel select,.elo-panel input{width:100%;min-width:0;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:6px;color:#fff;background:#111f17;color-scheme:dark;font-size:14px}
+.elo-rankings .elo-panel{padding:clamp(10px,2.4vw,18px)}
+.elo-rankings .elo-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.elo-rankings .elo-controls label{gap:4px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.025);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.elo-rankings .elo-controls select{min-height:29px;padding:3px 0;border:0;border-radius:4px;background:transparent;font-size:13px;font-weight:700}
+.elo-ranking-footer{margin-top:16px}
+.elo-ranking-footer label{max-width:260px}
+.elo-ranking-footer p{margin-bottom:0}
 .elo-panel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
 .elo-panel th,.elo-panel td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
 .elo-panel thead{color:var(--lime)}

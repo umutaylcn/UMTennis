@@ -50,10 +50,10 @@ export default function EloArchive({mode, language}:{mode:"rankings"|"time-machi
       .catch(()=>{if(!request.signal.aborted)setFailed(true);});
     return ()=>request.abort();
   },[attempt]);
-  return <section className="fixture-column elo-archive">
-    <div className="fixture-heading"><div>UMTennis Elo</div><h1>{mode==="rankings"?"Rankings":"Time Machine"}</h1>
+  return <section className={`fixture-column elo-archive${mode==="rankings"?" elo-rankings":""}`}>
+    {mode==="rankings"?<h1 className="elo-ranking-heading">UMTennis Elo Ranking</h1>:<div className="fixture-heading"><div>UMTennis Elo</div><h1>Time Machine</h1>
       {data&&<p>{labels.data}: {data.stateAsOf.slice(0,10)}</p>}
-    </div>
+    </div>}
     {!data?<div className="message-card" role="status">{failed?labels.failed:labels.pending}
       {failed&&<button className="showroom-cta" type="button" onClick={()=>{setFailed(false);setAttempt(attempt+1);}}>{labels.retry}</button>}
     </div>:mode==="rankings"?<Rankings data={data} labels={labels}/>:<TimeMachine data={data} labels={labels}/>}
@@ -84,14 +84,16 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
       <label>{labels.surface}<select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setLimit(40);}}>
         {dimensions.map(key=><option key={key} value={key}>{key==="Overall"?labels.overall:key}</option>)}
       </select></label>
-      <label>{labels.search}<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
     </div>
-    <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd}</p>
     <table><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
       <tbody>{visible.slice(0,limit).map(row=><tr key={row.name} data-rank={row.rank} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td>{row.rank}</td><th scope="row">{row.name}</th><td>{Math.round(row.value)}</td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
     </table>
     {!visible.length&&<p role="status">{labels.empty}</p>}
     {visible.length>limit&&<button type="button" className="showroom-cta" onClick={()=>setLimit(limit+40)}>{labels.more}</button>}
+    <div className="elo-ranking-footer">
+      <label>{labels.search}<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
+      <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {data.stateAsOf.slice(0,10)}.</span></p>
+    </div>
   </div>;
 }
 
