@@ -365,12 +365,12 @@
   --rank-background:color-mix(in srgb,#ff6864 calc(var(--rank-strength) * .12),transparent);
 }
 .elo-panel [data-rank="4"]{--rank-strength:100%}
-.elo-panel [data-rank="5"]{--rank-strength:76%}
-.elo-panel [data-rank="6"]{--rank-strength:56%}
-.elo-panel [data-rank="7"]{--rank-strength:39%}
-.elo-panel [data-rank="8"]{--rank-strength:25%}
-.elo-panel [data-rank="9"]{--rank-strength:14%}
-.elo-panel [data-rank="10"]{--rank-strength:5%}
+.elo-panel [data-rank="5"]{--rank-strength:87.5%}
+.elo-panel [data-rank="6"]{--rank-strength:75%}
+.elo-panel [data-rank="7"]{--rank-strength:62.5%}
+.elo-panel [data-rank="8"]{--rank-strength:50%}
+.elo-panel [data-rank="9"]{--rank-strength:37.5%}
+.elo-panel [data-rank="10"]{--rank-strength:25%}
 .elo-panel tr[data-rank-tier]{color:var(--rank-accent);background:var(--rank-background,color-mix(in srgb,var(--rank-accent) 7%,transparent))}
 .elo-panel tr[data-rank-tier]>td:first-child{box-shadow:inset 2px 0 var(--rank-stripe,var(--rank-accent));font-weight:850}
 .elo-panel tr[data-rank="10"]>td:first-child{font-weight:inherit}
