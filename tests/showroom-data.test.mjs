@@ -27,3 +27,35 @@ test("Showroom scenarios use saved model output without entering live data", asy
     }
   }
 });
+
+test("Curated prime matches use distinct season snapshots and stay outside live data", async () => {
+  const [prime, upcoming, previous, archive] = await Promise.all([
+    load("../app/prime-showroom-data.json"),
+    load("../public/data/upcoming.json"),
+    load("../public/data/previous.json"),
+    load("../public/data/elo-archive.json"),
+  ]);
+  assert.equal(prime.model, "production-ensemble");
+  assert.equal(prime.snapshot, "season-end");
+  assert.ok(prime.matches.some(match => match.p1_name === "Roger Federer" && match.p1_season === 2006 &&
+    match.p2_name === "Rafael Nadal" && match.p2_season === 2010));
+  assert.equal(new Set(prime.matches.map(match => match.match_id)).size, prime.matches.length);
+  const liveIds = new Set([...upcoming.matches, ...previous.matches].map(match => match.match_id));
+  for (const match of prime.matches) {
+    assert.ok(match.match_id < 0 && !liveIds.has(match.match_id));
+    assert.equal(match.h2h_through_season, Math.min(match.p1_season, match.p2_season));
+    assert.ok(Math.abs(match.p1_win_probability + match.p2_win_probability - 1) <= .0001);
+    assert.equal(match.predicted_winner, match.p1_win_probability >= match.p2_win_probability ? match.p1_name : match.p2_name);
+    assert.equal(match.h2h.matches, match.h2h.p1_wins + match.h2h.p2_wins);
+    for (const side of ["p1", "p2"]) {
+      const profile = match[`${side}_profile`];
+      const season = archive.seasons[match[`${side}_season`]];
+      const row = season.find(([name]) => name === match[`${side}_name`]);
+      const surfaceColumn = ["Overall", "Hard", "Clay", "Grass"].indexOf(match.surface) + 1;
+      assert.equal(profile.elo, Math.round(row[1]));
+      assert.equal(profile.surface_elo, Math.round(row[surfaceColumn]));
+      assert.ok(profile.career.matches > 0);
+      assert.equal(profile.last_10.form.length, 10);
+    }
+  }
+});

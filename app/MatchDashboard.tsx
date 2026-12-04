@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { matchesSearch } from "./search";
 import { CAREER_METRICS, formatMatchStat } from "./match-stat-display";
-import showroomData from "./showroom-data.json";
+import primeShowroom from "./prime-showroom-data.json";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
 import EloArchive from "./EloArchive";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
 type Language = "en" | "tr" | "fr" | "es" | "de" | "it";
-type View = "matches" | "previous" | "model" | "showroom" | "rankings" | "time-machine";
+type View = "matches" | "previous" | "model" | "showroom" | "rankings";
 type FormSummary = { matches:number; wins:number; losses:number; form:string; win_rate:number|null; aces:number|null; double_faults:number|null; service_points_won_pct:number|null; return_points_won_pct:number|null; break_points_saved_pct:number|null; };
 type PlayerProfile = { atp_rank:number|null; elo:number; elo_rank:number|null; surface_elo:number; surface_elo_rank:number|null; last_5:FormSummary; last_10:FormSummary; surface_last_10:FormSummary; career:FormSummary; };
 type Match = { match_id:number; start_time_utc:string; schedule_precision?:"time"|"not_before"|"date_only"|"tba"; tournament_name:string; surface:string; round:string; p1_name:string; p2_name:string; p1_id:number|null; p2_id:number|null; p1_rank:number|null; p2_rank:number|null; p1_elo_rank:number|null; p2_elo_rank:number|null; match_strength:number; p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; };
@@ -19,7 +19,17 @@ type Prediction = Match & { p1_win_probability:number; p2_win_probability:number
 type PreviousMatch = { match_id:number; start_time_utc:string; tournament_name:string; surface:string; round:string; round_at_prediction?:string; round_verified_after_match?:boolean; p1_name:string; p2_name:string; p1_win_probability:number; p2_win_probability:number; predicted_side?:"p1"|"p2"; predicted_winner:string; confidence:number; actual_side?:"p1"|"p2"; actual_winner:string; actual_loser:string; match_status:string; prediction_correct:boolean|null; winner_sets?:number; loser_sets?:number; };
 
 // Real model predictions for hypothetical fixtures, separate from the live feed.
-const SHOWROOM_MATCHES:Prediction[]=showroomData.matches.map(match=>({...match,schedule_precision:"date_only"}));
+type PrimeMatch = Prediction & {p1_season:number; p2_season:number; h2h_through_season:number};
+const SHOWROOM_MATCHES:PrimeMatch[]=primeShowroom.matches.map(match=>({...match,schedule_precision:"date_only"}));
+const primeMatchesById=new Map(SHOWROOM_MATCHES.map(match=>[match.match_id,match]));
+const primeDescription={
+  en:"Handpicked matchups scored by our ATP model using each player’s selected season-end form and ratings.",
+  tr:"Önceden seçtiğimiz hayal maçları. Tahminler, oyuncuların belirtilen sezon sonundaki formu ve Elo’suyla ATP modelimizden üretiliyor.",
+  fr:"Des duels choisis, évalués par notre modèle ATP avec la forme et les classements de fin de saison de chaque joueur.",
+  es:"Duelos seleccionados y evaluados por nuestro modelo ATP con la forma y el Elo de fin de temporada de cada jugador.",
+  de:"Ausgewählte Duelle, bewertet von unserem ATP-Modell mit Form und Elo zum jeweiligen Saisonende.",
+  it:"Sfide selezionate e valutate dal nostro modello ATP con forma ed Elo di fine stagione di ogni giocatore.",
+};
 
 function roundPresentation(round:string){
   const normalized=round.trim().toUpperCase();
@@ -928,6 +938,7 @@ export function MatchDashboard(){
   const [precomputedPredictions,setPrecomputedPredictions]=useState<Record<string,Prediction>>({});
   const [previousMatches,setPreviousMatches]=useState<PreviousMatch[]>([]);
   const [selected,setSelected]=useState<Match|null>(null);
+  const primeMatch=isShowroom&&selected?primeMatchesById.get(selected.match_id):undefined;
   const [prediction,setPrediction]=useState<Prediction|null>(null);
   const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
   const [loadingElapsed,setLoadingElapsed]=useState(0);
@@ -1023,8 +1034,8 @@ export function MatchDashboard(){
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
-    const initialView:View|null=params.has("rankings")?"rankings":params.has("time-machine")?"time-machine":
-      params.has("showroom")||params.get("mock")==="rounds"?"showroom":null;
+    const initialView:View|null=params.has("rankings")?"rankings":
+      params.has("showroom")||params.has("time-machine")||params.get("mock")==="rounds"?"showroom":null;
     if(!initialView)return;
     const timer=window.setTimeout(()=>setView(initialView),0);
     return()=>window.clearTimeout(timer);
@@ -1077,7 +1088,7 @@ export function MatchDashboard(){
     if(match.schedule_precision==="not_before")return `${labels[language].notBefore} ${formatStart(match.start_time_utc)}`;
     return formatStart(match.start_time_utc);
   }
-  function openMatch(match:Match){setSelected(match);const saved=isShowroom?SHOWROOM_MATCHES.find(example=>example.match_id===match.match_id):precomputedPredictions[String(match.match_id)];setPrediction(saved??null);setPredictionError(!saved);window.scrollTo({top:0,behavior:"smooth"});}
+  function openMatch(match:Match){setSelected(match);const saved=isShowroom?primeMatchesById.get(match.match_id):precomputedPredictions[String(match.match_id)];setPrediction(saved??null);setPredictionError(!saved);window.scrollTo({top:0,behavior:"smooth"});}
   function navigate(next:View){setView(next);setSelected(null);setPrediction(null);setPredictionError(false);window.scrollTo({top:0,behavior:"smooth"});}
   function closeMatch(){navigate(isShowroom?"showroom":"matches");}
   const surfaceClass=view==="model"?"model":view==="previous"?"history":selected?.surface.toLowerCase()??"default";
@@ -1088,7 +1099,7 @@ export function MatchDashboard(){
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
       {selected&&<button className="mobile-back-button" type="button" onClick={closeMatch}>← {isShowroom?demoCopy.back:t.back}</button>}
       <button className="umt-logo" onClick={()=>navigate("matches")}><span>UM</span>Tennis</button>
-      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item||(view==="time-machine"&&item==="showroom")?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"?"Showroom":item==="rankings"?"Rankings":t[item]}</button>)}</nav>
+      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"?"Showroom":item==="rankings"?"Rankings":t[item]}</button>)}</nav>
       <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label="Settings" aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6"/><circle cx="14" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></svg>
       </button>
@@ -1099,9 +1110,8 @@ export function MatchDashboard(){
       </div>
     </header>
 
-    {view==="rankings"||view==="time-machine"?<EloArchive mode={view} language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
-      {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?"Showroom":t.upcoming}</h1><p>{isShowroom?demoCopy.intro:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{isShowroom&&<p>{demoCopy.data}: {showroomData.state_as_of_utc.slice(0,10)} · {demoCopy.date}: {showroomData.scenario_date}</p>}{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
-      {isShowroom&&<div className="elo-showroom-link"><a className="showroom-cta" href="?time-machine" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();navigate("time-machine");}}}>{language==="tr"?"Time Machine: sezonları karşılaştır":"Time Machine: compare eras"}</a></div>}
+    {view==="rankings"?<EloArchive language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
+      {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?"Showroom":t.upcoming}</h1><p>{isShowroom?primeDescription[language]:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
@@ -1113,10 +1123,11 @@ export function MatchDashboard(){
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&!visibleMatches.length&&<div className="message-card upcoming-empty">{upcomingLabels.none}</div>}
       <div className="fixture-list" data-expiry-policy={isShowroom?undefined:"start-plus-3h"}>{(isShowroom?SHOWROOM_MATCHES:visibleMatches).map(match=>{
         const round=roundPresentation(match.round);
+        const era=isShowroom?primeMatchesById.get(match.match_id):undefined;
         return <button className={`fixture-row round-${round.tier}`} type="button" key={match.match_id} onClick={()=>openMatch(match)}>
           <div className="fixture-topline"><span>{match.tournament_name}</span><span>{isShowroom?demoCopy.badge:formatFixtureStart(match)}</span></div>
           <div className="fixture-mainline">
-            <div className="fixture-player"><small>{match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
+            <div className="fixture-player"><small>{era?era.p1_season:match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
             <strong className="fixture-probability" style={probabilityTone(match.p1_win_probability)}>{probability(match.p1_win_probability)}</strong>
             <div className="versus">
               <b>VS</b>
@@ -1124,14 +1135,14 @@ export function MatchDashboard(){
               <div className="mobile-fixture-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
             </div>
             <strong className="fixture-probability" style={probabilityTone(match.p2_win_probability)}>{probability(match.p2_win_probability)}</strong>
-            <div className="fixture-player right"><small>{match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
+            <div className="fixture-player right"><small>{era?era.p2_season:match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
           </div>
           <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
       <button className="back-button" onClick={closeMatch}>← {isShowroom?demoCopy.back:t.back}</button>
-      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{selected.surface}</span><b>{selected.tournament_name}</b><span>{roundPresentation(selected.round).label} · {isShowroom?`${demoCopy.badge} · ${showroomData.scenario_date}`:formatFixtureStart(selected)}</span></div>
+      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{selected.surface}</span><b>{selected.tournament_name}</b><span>{roundPresentation(selected.round).label} · {primeMatch?`${demoCopy.badge} · ${primeMatch.p1_season} / ${primeMatch.p2_season}`:formatFixtureStart(selected)}</span></div>
       {!prediction&&!predictionError?<div className="prediction-loader"><span/>{t.calculating}</div>:predictionError?<div className="prediction-loader error">{t.failed}</div>:prediction&&<>
         <div className="analysis-stage">
           <article className="analysis-player left">
@@ -1148,7 +1159,7 @@ export function MatchDashboard(){
               <FormComparisonRow label={`${selected.surface} · ${t.surface10}`} left={prediction.p1_profile.surface_last_10} right={prediction.p2_profile.surface_last_10}/>
             </div>
             <div className="metric-comparisons h2h-comparisons">
-              <ComparisonRow label={t.h2h} left={prediction.h2h.p1_wins} right={prediction.h2h.p2_wins}/>
+              <ComparisonRow label={primeMatch?`${t.h2h} · ≤${primeMatch.h2h_through_season}`:t.h2h} left={prediction.h2h.p1_wins} right={prediction.h2h.p2_wins}/>
               <ComparisonRow label={`${selected.surface} ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
             </div>
             <div className="career-metrics-title">{t.career}</div>
