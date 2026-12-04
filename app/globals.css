@@ -339,6 +339,8 @@
 .elo-archive{width:min(820px,calc(100% - 32px));padding-bottom:64px}
 .fixture-column.elo-rankings{padding-top:clamp(22px,4vw,48px)}
 .elo-ranking-heading{margin:0 0 16px;text-align:center;font-size:clamp(22px,5vw,36px);font-weight:780;line-height:1.15;letter-spacing:-.04em}
+.elo-ranking-wordmark{color:#fff;font-weight:900;letter-spacing:-.065em;white-space:nowrap}
+.elo-ranking-wordmark>span{color:var(--lime)}
 .elo-showroom-link{text-align:center;margin:-9px 0 20px}
 .elo-showroom-link a{display:inline-block;margin:0;font-size:13px}
 .elo-panel{padding:clamp(12px,3vw,24px);border:1px solid var(--line);border-radius:14px;background:var(--glass);backdrop-filter:blur(16px)}

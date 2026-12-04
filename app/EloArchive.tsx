@@ -51,7 +51,7 @@ export default function EloArchive({mode, language}:{mode:"rankings"|"time-machi
     return ()=>request.abort();
   },[attempt]);
   return <section className={`fixture-column elo-archive${mode==="rankings"?" elo-rankings":""}`}>
-    {mode==="rankings"?<h1 className="elo-ranking-heading">UMTennis Elo Ranking</h1>:<div className="fixture-heading"><div>UMTennis Elo</div><h1>Time Machine</h1>
+    {mode==="rankings"?<h1 className="elo-ranking-heading"><span className="elo-ranking-wordmark"><span>UM</span>Tennis</span> Elo Ranking</h1>:<div className="fixture-heading"><div>UMTennis Elo</div><h1>Time Machine</h1>
       {data&&<p>{labels.data}: {data.stateAsOf.slice(0,10)}</p>}
     </div>}
     {!data?<div className="message-card" role="status">{failed?labels.failed:labels.pending}
