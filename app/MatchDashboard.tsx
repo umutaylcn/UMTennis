@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { matchesSearch } from "./search";
 import { CAREER_METRICS, formatMatchStat } from "./match-stat-display";
 import primeShowroom from "./prime-showroom-data.json";
+import ShowroomPortrait from "./ShowroomPortrait";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
 import EloArchive from "./EloArchive";
@@ -1147,7 +1148,7 @@ export function MatchDashboard(){
         <div className="analysis-stage">
           <article className="analysis-player left">
             <h1 className="analysis-player-name">{selected.p1_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
-            <div className="analysis-photo-zone"><PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/><div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left"/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p1_win_probability)}</b></div>
           </article>
           <section className="comparison-spine">
@@ -1172,7 +1173,7 @@ export function MatchDashboard(){
           </section>
           <article className="analysis-player right">
             <h1 className="analysis-player-name">{selected.p2_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
-            <div className="analysis-photo-zone"><PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/><div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right"/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p2_win_probability)}</b></div>
           </article>
         </div>

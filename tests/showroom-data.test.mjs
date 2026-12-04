@@ -4,6 +4,28 @@ import test from "node:test";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 
+test("Archive portraits are season-scoped and do not reuse live portrait files", async () => {
+  const [portraits, prime, dashboard, component] = await Promise.all([
+    load("../app/showroom-portraits.json"), load("../app/prime-showroom-data.json"),
+    readFile(new URL("../app/MatchDashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/ShowroomPortrait.tsx", import.meta.url), "utf8"),
+  ]);
+  const scenarioPlayers = new Set(prime.matches.flatMap(m => [`${m.p1_name}|${m.p1_season}`, `${m.p2_name}|${m.p2_season}`]));
+  assert.deepEqual(new Set(Object.keys(portraits)), scenarioPlayers);
+  assert.equal(portraits["Novak Djokovic|2011"].year, 2011);
+  assert.equal(portraits["Gael Monfils|2016"].year, 2016);
+  assert.equal((dashboard.match(/primeMatch\?<ShowroomPortrait/g) ?? []).length, 2);
+  assert.doesNotMatch(component, /\/players\/|PlayerPortrait/);
+  for (const [key, { file, year }] of Object.entries(portraits)) {
+    assert.ok(scenarioPlayers.has(key));
+    assert.match(file, /^[a-z-]+-\d{4}\.webp$/);
+    assert.ok(file.endsWith(`${year}.webp`));
+    const data = await readFile(new URL(`../public/showroom/portraits/${file}`, import.meta.url));
+    assert.equal(data.toString("ascii", 8, 12), "WEBP");
+    assert.ok(data.includes(Buffer.from("ALPH")), `Missing transparent mask: ${file}`);
+  }
+});
+
 test("Showroom scenarios use saved model output without entering live data", async () => {
   const [demo, upcoming, previous] = await Promise.all([
     load("../app/showroom-data.json"),
