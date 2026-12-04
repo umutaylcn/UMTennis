@@ -142,12 +142,12 @@
     left: auto;
     bottom: auto;
     z-index: auto;
-    width: min(326px, calc(100vw - 28px));
+    width: min(370px, calc(100vw - 18px));
     height: 39px;
     padding: 3px 20px;
     display: flex;
     justify-content: space-between;
-    gap: 28px;
+    gap: 8px !important;
     border: 1px solid rgba(255,255,255,.17);
     border-radius: 999px;
     background: rgba(4,11,8,.72);
@@ -167,7 +167,7 @@
     flex: 1;
     padding: 8px 0;
     font-size: 10px;
-    letter-spacing: .12em;
+    letter-spacing: .05em;
   }
 
   .umt-header nav .active:after {

@@ -6,10 +6,11 @@ import { CAREER_METRICS, formatMatchStat } from "./match-stat-display";
 import showroomData from "./showroom-data.json";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
+import EloArchive from "./EloArchive";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
 type Language = "en" | "tr" | "fr" | "es" | "de" | "it";
-type View = "matches" | "previous" | "model" | "showroom";
+type View = "matches" | "previous" | "model" | "showroom" | "rankings" | "time-machine";
 type FormSummary = { matches:number; wins:number; losses:number; form:string; win_rate:number|null; aces:number|null; double_faults:number|null; service_points_won_pct:number|null; return_points_won_pct:number|null; break_points_saved_pct:number|null; };
 type PlayerProfile = { atp_rank:number|null; elo:number; elo_rank:number|null; surface_elo:number; surface_elo_rank:number|null; last_5:FormSummary; last_10:FormSummary; surface_last_10:FormSummary; career:FormSummary; };
 type Match = { match_id:number; start_time_utc:string; schedule_precision?:"time"|"not_before"|"date_only"|"tba"; tournament_name:string; surface:string; round:string; p1_name:string; p2_name:string; p1_id:number|null; p2_id:number|null; p1_rank:number|null; p2_rank:number|null; p1_elo_rank:number|null; p2_elo_rank:number|null; match_strength:number; p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; };
@@ -1022,8 +1023,10 @@ export function MatchDashboard(){
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
-    if(!params.has("showroom")&&params.get("mock")!=="rounds")return;
-    const timer=window.setTimeout(()=>setView("showroom"),0);
+    const initialView:View|null=params.has("rankings")?"rankings":params.has("time-machine")?"time-machine":
+      params.has("showroom")||params.get("mock")==="rounds"?"showroom":null;
+    if(!initialView)return;
+    const timer=window.setTimeout(()=>setView(initialView),0);
     return()=>window.clearTimeout(timer);
   },[]);
 
@@ -1085,7 +1088,7 @@ export function MatchDashboard(){
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
       {selected&&<button className="mobile-back-button" type="button" onClick={closeMatch}>← {isShowroom?demoCopy.back:t.back}</button>}
       <button className="umt-logo" onClick={()=>navigate("matches")}><span>UM</span>Tennis</button>
-      <nav>{(["matches","previous","model","showroom"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"?"Showroom":t[item]}</button>)}</nav>
+      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item||(view==="time-machine"&&item==="showroom")?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"?"Showroom":item==="rankings"?"Rankings":t[item]}</button>)}</nav>
       <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label="Settings" aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6"/><circle cx="14" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></svg>
       </button>
@@ -1096,8 +1099,9 @@ export function MatchDashboard(){
       </div>
     </header>
 
-    {view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
+    {view==="rankings"||view==="time-machine"?<EloArchive mode={view} language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
       {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?"Showroom":t.upcoming}</h1><p>{isShowroom?demoCopy.intro:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{isShowroom&&<p>{demoCopy.data}: {showroomData.state_as_of_utc.slice(0,10)} · {demoCopy.date}: {showroomData.scenario_date}</p>}{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
+      {isShowroom&&<div className="elo-showroom-link"><a className="showroom-cta" href="?time-machine" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();navigate("time-machine");}}}>{language==="tr"?"Time Machine: sezonları karşılaştır":"Time Machine: compare eras"}</a></div>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
