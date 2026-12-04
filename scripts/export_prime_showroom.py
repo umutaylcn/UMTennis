@@ -22,9 +22,27 @@ from tennis_ai.state_engine import CurrentStateEngine
 FEDERER = ("Roger Federer", 2006)
 NADAL = ("Rafael Nadal", 2010)
 DJOKOVIC = ("Novak Djokovic", 2011)
+MURRAY = ("Andy Murray", 2016)
+SAMPRAS = ("Pete Sampras", 1994)
+AGASSI = ("Andre Agassi", 1995)
+MONFILS = ("Gael Monfils", 2016)
+TSONGA = ("Jo-Wilfried Tsonga", 2015)
+HEWITT = ("Lleyton Hewitt", 2002)
+KUERTEN = ("Gustavo Kuerten", 2001)
+WAWRINKA = ("Stan Wawrinka", 2015)
+SAFIN = ("Marat Safin", 2000)
+DEL_POTRO = ("Juan Martin del Potro", 2009)
+BECKER = ("Boris Becker", 1991)
+EDBERG = ("Stefan Edberg", 1990)
 # Stable IDs belong exclusively to Showroom; they are not provider fixture IDs.
 SCENARIOS = (
+    (-105, SAMPRAS, AGASSI, "US Open", "Hard", "F"),
+    (-106, MONFILS, TSONGA, "Roland Garros", "Clay", "SF"),
+    (-107, MURRAY, HEWITT, "Wimbledon", "Grass", "F"),
     (-101, FEDERER, NADAL, "Wimbledon", "Grass", "F"),
+    (-108, KUERTEN, WAWRINKA, "Roland Garros", "Clay", "F"),
+    (-109, SAFIN, DEL_POTRO, "US Open", "Hard", "F"),
+    (-110, BECKER, EDBERG, "Wimbledon", "Grass", "F"),
     (-102, NADAL, FEDERER, "Roland Garros", "Clay", "F"),
     (-103, FEDERER, DJOKOVIC, "US Open", "Hard", "SF"),
     (-104, DJOKOVIC, NADAL, "Australian Open", "Hard", "F"),

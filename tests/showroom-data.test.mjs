@@ -39,6 +39,14 @@ test("Curated prime matches use distinct season snapshots and stay outside live 
   assert.equal(prime.snapshot, "season-end");
   assert.ok(prime.matches.some(match => match.p1_name === "Roger Federer" && match.p1_season === 2006 &&
     match.p2_name === "Rafael Nadal" && match.p2_season === 2010));
+  for (const [left, right, surface] of [
+    ["Pete Sampras", "Andre Agassi", "Hard"],
+    ["Gael Monfils", "Jo-Wilfried Tsonga", "Clay"],
+    ["Andy Murray", "Lleyton Hewitt", "Grass"],
+  ]) {
+    assert.ok(prime.matches.some(match => match.p1_name === left && match.p2_name === right && match.surface === surface),
+      `Missing curated matchup: ${left} vs ${right}`);
+  }
   assert.equal(new Set(prime.matches.map(match => match.match_id)).size, prime.matches.length);
   const liveIds = new Set([...upcoming.matches, ...previous.matches].map(match => match.match_id));
   for (const match of prime.matches) {
