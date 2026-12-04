@@ -88,7 +88,7 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
     </div>
     <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd}</p>
     <table><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
-      <tbody>{visible.slice(0,limit).map(row=><tr key={row.name}><td>{row.rank}</td><th scope="row">{row.name}</th><td>{Math.round(row.value)}</td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
+      <tbody>{visible.slice(0,limit).map(row=><tr key={row.name} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td>{row.rank}</td><th scope="row">{row.name}</th><td>{Math.round(row.value)}</td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
     </table>
     {!visible.length&&<p role="status">{labels.empty}</p>}
     {visible.length>limit&&<button type="button" className="showroom-cta" onClick={()=>setLimit(limit+40)}>{labels.more}</button>}
