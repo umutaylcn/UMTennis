@@ -351,9 +351,19 @@
 .elo-panel [data-rank-tier="gold"]{--rank-accent:#ffdb70}
 .elo-panel [data-rank-tier="silver"]{--rank-accent:#dce7f1}
 .elo-panel [data-rank-tier="bronze"]{--rank-accent:#e9a874}
-.elo-panel [data-rank-tier="top-ten"]{--rank-accent:#ff827f}
-.elo-panel tr[data-rank-tier]{color:var(--rank-accent);background:color-mix(in srgb,var(--rank-accent) 7%,transparent)}
-.elo-panel tr[data-rank-tier]>td:first-child{box-shadow:inset 2px 0 var(--rank-accent);font-weight:850}
+.elo-panel [data-rank-tier="top-ten"]{
+  --rank-accent:color-mix(in srgb,#ff6864 var(--rank-strength,28%),#f5e1e0);
+  --rank-stripe:color-mix(in srgb,#ff6864 var(--rank-strength,28%),transparent);
+  --rank-background:color-mix(in srgb,#ff6864 calc(var(--rank-strength,28%) * .12),transparent);
+}
+.elo-panel [data-rank="4"]{--rank-strength:100%}
+.elo-panel [data-rank="5"]{--rank-strength:88%}
+.elo-panel [data-rank="6"]{--rank-strength:76%}
+.elo-panel [data-rank="7"]{--rank-strength:64%}
+.elo-panel [data-rank="8"]{--rank-strength:52%}
+.elo-panel [data-rank="9"]{--rank-strength:40%}
+.elo-panel tr[data-rank-tier]{color:var(--rank-accent);background:var(--rank-background,color-mix(in srgb,var(--rank-accent) 7%,transparent))}
+.elo-panel tr[data-rank-tier]>td:first-child{box-shadow:inset 2px 0 var(--rank-stripe,var(--rank-accent));font-weight:850}
 .elo-panel td:nth-child(3),.elo-panel td:nth-child(4),.elo-panel th:nth-child(3),.elo-panel th:nth-child(4){text-align:right}
 .elo-duel-player{display:grid;gap:9px;padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0}
 .elo-duel-ratings{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:12px}
