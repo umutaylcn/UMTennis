@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -12,10 +12,12 @@ test("Archive portraits are season-scoped and do not reuse live portrait files",
   ]);
   const scenarioPlayers = new Set(prime.matches.flatMap(m => [`${m.p1_name}|${m.p1_season}`, `${m.p2_name}|${m.p2_season}`]));
   assert.deepEqual(new Set(Object.keys(portraits)), scenarioPlayers);
-  assert.equal(portraits["Novak Djokovic|2011"].year, 2011);
-  assert.equal(portraits["Gael Monfils|2016"].year, 2016);
+  assert.equal(portraits["Novak Djokovic|2011"].file, "djokovic-rome-2016.webp");
+  assert.equal(portraits["Gael Monfils|2016"].file, "monfils-paris-2011.webp");
   assert.equal((dashboard.match(/primeMatch\?<ShowroomPortrait/g) ?? []).length, 2);
   assert.doesNotMatch(component, /\/players\/|PlayerPortrait/);
+  assert.deepEqual(new Set(await readdir(new URL("../public/showroom/portraits/", import.meta.url))),
+    new Set(Object.values(portraits).map(({ file }) => file)));
   for (const [key, { file, year }] of Object.entries(portraits)) {
     assert.ok(scenarioPlayers.has(key));
     assert.match(file, /^[a-z-]+-\d{4}\.webp$/);
