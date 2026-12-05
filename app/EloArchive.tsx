@@ -86,21 +86,21 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
         {dimensions.map(key=><option key={key} value={key}>{key==="Overall"?labels.overall:key}</option>)}
       </select></label>
     </div>
-    {podium.length>0&&(
-      // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari removes list semantics when list markers are hidden.
-      <ol className="elo-podium" role="list" aria-label={labels.podium}>
-      {podium.map(row=><li key={row.name} className="elo-podium-step" data-rank={row.rank} data-rank-tier={["gold","silver","bronze"][row.rank-1]}>
-        <div className="elo-podium-name">{row.name}</div>
-        <div className="elo-podium-rating"><strong>{Math.round(row.value)}</strong> <span>Elo</span></div>
-        {isPeak&&<div className="elo-podium-season">{labels.peakYear} {row.year}</div>}
-        <div className="elo-podium-base"><span aria-hidden="true">{row.rank}</span><span className="elo-visually-hidden">{labels.places[row.rank-1]}</span></div>
-      </li>)}
-    </ol>)}
     <div className="elo-board">
       <div className="elo-board-toolbar">
         <h2 id="elo-standings-heading">{labels.standings}</h2>
         <label className="elo-search"><span className="elo-visually-hidden">{labels.search}</span><input type="search" placeholder={labels.search} value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
       </div>
+      {podium.length>0&&(
+        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari removes list semantics when list markers are hidden.
+        <ol className="elo-podium" role="list" aria-label={labels.podium}>
+          {podium.map(row=><li key={row.name} className="elo-podium-step" data-rank={row.rank} data-rank-tier={["gold","silver","bronze"][row.rank-1]}>
+            <div className="elo-podium-name">{row.name}</div>
+            <div className="elo-podium-rating"><strong>{Math.round(row.value)}</strong> <span>Elo</span></div>
+            {isPeak&&<div className="elo-podium-season">{labels.peakYear} {row.year}</div>}
+            <div className="elo-podium-base"><span aria-hidden="true">{row.rank}</span><span className="elo-visually-hidden">{labels.places[row.rank-1]}</span></div>
+          </li>)}
+        </ol>)}
       {tableRows.length>0&&<table aria-labelledby="elo-standings-heading"><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
         <tbody>{tableRows.map(row=><tr key={row.name} data-rank={row.rank} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td><span className="elo-rank-chip">{row.rank}</span></td><th scope="row">{row.name}</th><td className="elo-row-rating">{Math.round(row.value)}<span className="elo-rating-unit" aria-hidden="true">Elo</span></td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
       </table>}
