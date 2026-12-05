@@ -355,7 +355,7 @@
 .elo-panel select,.elo-panel input{min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--elo-rule);border-radius:7px;color:#f3f8f4;background:var(--elo-board);color-scheme:dark;font-size:14px}
 .elo-rankings .elo-controls{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);width:min(100%,370px);align-items:center;gap:8px;margin:0 auto 14px}
 .elo-rankings .elo-controls label{position:relative;isolation:isolate;display:block;color:#c6d3ca;font-size:10px;font-weight:750;letter-spacing:.065em;text-transform:uppercase;cursor:pointer}
-.elo-rankings .elo-controls label>span{position:absolute;inset:9px 0 auto;text-align:center;pointer-events:none}
+.elo-rankings .elo-controls label>span{position:absolute;inset-block-start:9px;inset-inline-start:11px;text-align:start;pointer-events:none}
 .elo-rankings .elo-controls label::before{content:"";position:absolute;inset:4px 0;z-index:-1;border:1px solid #415245;border-radius:20px;background:#0d1914f2;pointer-events:none}
 @media(hover:hover){.elo-rankings .elo-controls label:hover::before{border-color:#819082}}
 .elo-rankings .elo-controls label:has(select:focus-visible)::before{border-color:#cddacf;box-shadow:0 0 0 1px #cddacf}
@@ -384,8 +384,11 @@
 .elo-board-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;padding:12px clamp(12px,2.5vw,22px)}
 .elo-board-toolbar h2{display:flex;align-items:center;gap:10px;margin:0;font-size:clamp(18px,3vw,24px);letter-spacing:-.025em}
 .elo-board-toolbar h2::before{content:"";width:13px;height:12px;background:linear-gradient(var(--lime),var(--lime)) 0 100%/3px 4px no-repeat,linear-gradient(var(--lime),var(--lime)) 50% 100%/3px 8px no-repeat,linear-gradient(var(--lime),var(--lime)) 100% 100%/3px 12px no-repeat}
-.elo-board-toolbar .elo-search{display:flex;align-items:center;gap:8px;color:var(--elo-muted)}
-.elo-search input{width:clamp(114px,25vw,220px);padding-inline:8px}
+.elo-board-toolbar .elo-search{position:relative;display:flex;align-items:center;color:var(--elo-muted);isolation:isolate}
+.elo-search::before{content:"";position:absolute;inset:5px 0;z-index:-1;border:1px solid #35443a;border-radius:20px;background:#0d19148c;pointer-events:none}
+.elo-search:has(input:focus-visible)::before{border-color:#cddacf;box-shadow:0 0 0 1px #cddacf}
+.elo-board .elo-search input{width:clamp(128px,16vw,172px);padding:3px 8px 3px 26px;border:0;border-radius:20px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23abc0af' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='6.5' cy='6.5' r='4'/%3E%3Cpath d='m10 10 3 3'/%3E%3C/svg%3E") 9px center/13px 13px no-repeat;font-size:13px;font-weight:450}
+.elo-board .elo-search input:focus-visible{outline:none}
 .elo-search input::placeholder{color:var(--elo-muted);opacity:1}
 .elo-board .elo-empty{margin:18px}
 .elo-board .elo-more{display:block;min-height:44px;margin:12px auto;cursor:pointer}
@@ -407,7 +410,7 @@
 .elo-rank-chip{display:inline-grid;min-width:30px;min-height:28px;padding-inline:4px;place-items:center;border-radius:6px;border:1px solid #35443a;background:#0c1811;color:#c7d7cc;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-size:17px;font-weight:750;line-height:1}
 .elo-board .elo-row-rating{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:750;font-size:clamp(20px,3vw,26px);letter-spacing:.015em;line-height:1}
 .elo-rating-unit{margin-inline-start:4px;color:var(--elo-muted);font:650 9px/1 Arial,sans-serif;letter-spacing:.05em}
-@media(max-width:480px){.elo-board-toolbar{padding:10px;gap:8px}.elo-search input{width:clamp(132px,40vw,172px);font-size:16px}.elo-board table{font-size:13px}.elo-rank-chip{min-width:27px}}
+@media(max-width:480px){.elo-board-toolbar{padding:10px;gap:6px}.elo-board-toolbar h2{gap:7px}.elo-board .elo-search input{width:clamp(132px,37vw,154px);font-size:16px}.elo-board table{font-size:13px}.elo-rank-chip{min-width:27px}}
 .elo-panel [data-rank-tier="gold"]{--rank-accent:#ffdb70}
 .elo-panel [data-rank-tier="silver"]{--rank-accent:#dce7f1}
 .elo-panel [data-rank-tier="bronze"]{--rank-accent:#e9a874}
