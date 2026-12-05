@@ -14,6 +14,12 @@ test("Archive portraits are season-scoped and do not reuse live portrait files",
   assert.deepEqual(new Set(Object.keys(portraits)), scenarioPlayers);
   assert.equal(portraits["Novak Djokovic|2011"].file, "djokovic-rome-2016.webp");
   assert.equal(portraits["Gael Monfils|2016"].file, "monfils-paris-2011.webp");
+  assert.ok(prime.matches.every(({ match_id }) => match_id !== -110));
+  for (const [key, scale] of Object.entries({
+    "Roger Federer|2006": 1.2, "Rafael Nadal|2010": 1.1, "Andy Murray|2016": 1.2,
+    "Gael Monfils|2016": 2, "Juan Martin del Potro|2009": 2, "Lleyton Hewitt|2002": 2, "Marat Safin|2000": 2,
+  })) assert.equal(portraits[key].scale, scale);
+  assert.equal(portraits["Lleyton Hewitt|2002"].cropSides, true);
   assert.equal((dashboard.match(/primeMatch\?<ShowroomPortrait/g) ?? []).length, 2);
   assert.doesNotMatch(component, /\/players\/|PlayerPortrait/);
   assert.deepEqual(new Set(await readdir(new URL("../public/showroom/portraits/", import.meta.url))),

@@ -32,8 +32,6 @@ KUERTEN = ("Gustavo Kuerten", 2001)
 WAWRINKA = ("Stan Wawrinka", 2015)
 SAFIN = ("Marat Safin", 2000)
 DEL_POTRO = ("Juan Martin del Potro", 2009)
-BECKER = ("Boris Becker", 1991)
-EDBERG = ("Stefan Edberg", 1990)
 # Stable IDs belong exclusively to Showroom; they are not provider fixture IDs.
 # Display the most recognizable matchups first, independent of model scores.
 SCENARIOS = (
@@ -43,7 +41,6 @@ SCENARIOS = (
     (-104, DJOKOVIC, NADAL, "Australian Open", "Hard", "F"),
     (-105, SAMPRAS, AGASSI, "US Open", "Hard", "F"),
     (-107, MURRAY, HEWITT, "Wimbledon", "Grass", "F"),
-    (-110, BECKER, EDBERG, "Wimbledon", "Grass", "F"),
     (-109, SAFIN, DEL_POTRO, "US Open", "Hard", "F"),
     (-108, KUERTEN, WAWRINKA, "Roland Garros", "Clay", "F"),
     (-106, MONFILS, TSONGA, "Roland Garros", "Clay", "SF"),

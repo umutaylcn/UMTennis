@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import portraitData from "./showroom-portraits.json";
 
 type Side = "left" | "right";
-type HistoricalPortrait = { file: string; year: number; homeSide?: Side };
+type HistoricalPortrait = { file: string; year: number; homeSide?: Side; scale?: number; cropSides?: boolean };
 const portraits: Record<string, HistoricalPortrait> = portraitData;
 
 export default function ShowroomPortrait({name, season, side}: {name: string; season: number; side: Side}) {
   const [unavailable, setUnavailable] = useState<string>();
   const portrait = portraits[`${name}|${season}`];
   const mirrored = portrait?.homeSide && portrait.homeSide !== side;
-  return <div className={`portrait-shell ${side}${mirrored ? " portrait-mirrored" : ""}`}>
+  const style = {"--showroom-zoom": portrait?.scale ?? 1, "--showroom-direction": mirrored ? -1 : 1} as CSSProperties;
+  return <div className={`portrait-shell showroom-portrait ${side}${portrait?.cropSides ? " showroom-portrait-bounded" : ""}`} style={style}>
     {portrait && unavailable !== portrait.file ?
       // eslint-disable-next-line @next/next/no-img-element
       <img src={`/showroom/portraits/${portrait.file}`} alt={`${name}, ${portrait.year}`} onError={() => setUnavailable(portrait.file)}/> :
