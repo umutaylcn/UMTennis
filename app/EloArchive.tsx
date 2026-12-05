@@ -78,11 +78,11 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   const tableRows=visible.slice(podium.length,limit);
   return <div className="elo-panel">
     <div className="elo-controls">
-      <label>{labels.scope}<select value={period} onChange={event=>{setPeriod(event.target.value);setLimit(40);}}>
+      <label><span>{labels.scope}</span><select value={period} onChange={event=>{setPeriod(event.target.value);setLimit(40);}}>
         <option value="current">{labels.current}</option><option value="peaks">{labels.peaks}</option>
         {Object.keys(data.seasons).reverse().map(year=><option key={year} value={year}>{year}</option>)}
       </select></label>
-      <label>{labels.surface}<select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setLimit(40);}}>
+      <label><span>{labels.surface}</span><select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setLimit(40);}}>
         {dimensions.map(key=><option key={key} value={key}>{key==="Overall"?labels.overall:key}</option>)}
       </select></label>
     </div>
