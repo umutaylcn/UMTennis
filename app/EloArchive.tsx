@@ -21,6 +21,7 @@ const copy = {
     prime:"Surface peak",
     method:"50% overall Elo + 50% surface Elo. A cross-era simulation, not an ensemble prediction or a calibrated probability.",
     search:"Search player", more:"Show more", empty:"No ratings found.", peakYear:"Peak year",
+    podium:"Top three", standings:"Leaderboard", places:["1st place", "2nd place", "3rd place"],
     pending:"Loading Elo archive…", failed:"Elo archive could not load.", retry:"Try again", noSurface:"No recorded Elo on this surface for this selection.",
   },
   tr: {
@@ -32,6 +33,7 @@ const copy = {
     prime:"Zemin zirvesi",
     method:"%50 genel Elo + %50 zemin Elo’su. Bu bir dönemler arası simülasyon; ensemble tahmini veya kalibre edilmiş kazanma olasılığı değil.",
     search:"Oyuncu ara", more:"Daha fazla göster", empty:"Rating bulunamadı.", peakYear:"Zirve sezonu",
+    podium:"İlk üç", standings:"Sıralama", places:["1. sıra", "2. sıra", "3. sıra"],
     pending:"Elo arşivi yükleniyor…", failed:"Elo arşivi yüklenemedi.", retry:"Tekrar dene", noSurface:"Bu seçimde ilgili zemin için Elo kaydı yok.",
   },
 };
@@ -72,6 +74,8 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
       .map(([name,value,year],index)=>({name,value,year,rank:index+1}));
   })();
   const visible=ranked.filter(row=>matchesSearch(query,[row.name]));
+  const podium=query.trim()?[]:visible.slice(0,3);
+  const tableRows=visible.slice(podium.length,limit);
   return <div className="elo-panel">
     <div className="elo-controls">
       <label>{labels.scope}<select value={period} onChange={event=>{setPeriod(event.target.value);setLimit(40);}}>
@@ -82,13 +86,28 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
         {dimensions.map(key=><option key={key} value={key}>{key==="Overall"?labels.overall:key}</option>)}
       </select></label>
     </div>
-    <table><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
-      <tbody>{visible.slice(0,limit).map(row=><tr key={row.name} data-rank={row.rank} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td>{row.rank}</td><th scope="row">{row.name}</th><td>{Math.round(row.value)}</td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
-    </table>
-    {!visible.length&&<p role="status">{labels.empty}</p>}
-    {visible.length>limit&&<button type="button" className="showroom-cta" onClick={()=>setLimit(limit+40)}>{labels.more}</button>}
+    {podium.length>0&&(
+      // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari removes list semantics when list markers are hidden.
+      <ol className="elo-podium" role="list" aria-label={labels.podium}>
+      {podium.map(row=><li key={row.name} className="elo-podium-step" data-rank={row.rank} data-rank-tier={["gold","silver","bronze"][row.rank-1]}>
+        <div className="elo-podium-name">{row.name}</div>
+        <div className="elo-podium-rating"><strong>{Math.round(row.value)}</strong> <span>Elo</span></div>
+        {isPeak&&<div className="elo-podium-season">{labels.peakYear} {row.year}</div>}
+        <div className="elo-podium-base"><span aria-hidden="true">{row.rank}</span><span className="elo-visually-hidden">{labels.places[row.rank-1]}</span></div>
+      </li>)}
+    </ol>)}
+    <div className="elo-board">
+      <div className="elo-board-toolbar">
+        <h2 id="elo-standings-heading">{labels.standings}</h2>
+        <label className="elo-search"><span className="elo-visually-hidden">{labels.search}</span><input type="search" placeholder={labels.search} value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
+      </div>
+      {tableRows.length>0&&<table aria-labelledby="elo-standings-heading"><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
+        <tbody>{tableRows.map(row=><tr key={row.name} data-rank={row.rank} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td><span className="elo-rank-chip">{row.rank}</span></td><th scope="row">{row.name}</th><td className="elo-row-rating">{Math.round(row.value)}<span className="elo-rating-unit" aria-hidden="true">Elo</span></td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
+      </table>}
+      {!visible.length&&<p className="elo-empty" role="status">{labels.empty}</p>}
+      {visible.length>limit&&<button type="button" className="showroom-cta elo-more" onClick={()=>setLimit(limit+40)}>{labels.more}</button>}
+    </div>
     <div className="elo-ranking-footer">
-      <label>{labels.search}<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
       <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {data.stateAsOf.slice(0,10)}.</span></p>
     </div>
   </div>;
