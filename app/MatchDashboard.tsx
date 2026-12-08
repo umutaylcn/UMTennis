@@ -24,12 +24,12 @@ type PrimeMatch = Prediction & {p1_season:number; p2_season:number; h2h_through_
 const SHOWROOM_MATCHES:PrimeMatch[]=primeShowroom.matches.map(match=>({...match,schedule_precision:"date_only"}));
 const primeMatchesById=new Map(SHOWROOM_MATCHES.map(match=>[match.match_id,match]));
 const primeDescription={
-  en:"Handpicked matchups scored by our ATP model using each player’s selected season-end form and ratings.",
-  tr:"Önceden seçtiğimiz hayal maçları. Tahminler, oyuncuların belirtilen sezon sonundaki formu ve Elo’suyla ATP modelimizden üretiliyor.",
-  fr:"Des duels choisis, évalués par notre modèle ATP avec la forme et les classements de fin de saison de chaque joueur.",
-  es:"Duelos seleccionados y evaluados por nuestro modelo ATP con la forma y el Elo de fin de temporada de cada jugador.",
-  de:"Ausgewählte Duelle, bewertet von unserem ATP-Modell mit Form und Elo zum jeweiligen Saisonende.",
-  it:"Sfide selezionate e valutate dal nostro modello ATP con forma ed Elo di fine stagione di ogni giocatore.",
+  en:"Fantasy matchups scored by our ATP model using historical season-end or latest available form and Elo.",
+  tr:"ATP modelimizin geçmiş sezon sonu ya da en son kaydedilen form ve Elo verileriyle tahmin ettiği hayal maçları.",
+  fr:"Des duels fictifs évalués par notre modèle ATP avec la forme et l’Elo de fin de saison ou les dernières données disponibles.",
+  es:"Duelos ficticios evaluados por nuestro modelo ATP con la forma y el Elo de fin de temporada o los datos más recientes.",
+  de:"Fiktive Duelle, bewertet von unserem ATP-Modell mit früheren Saisonendwerten oder den neuesten verfügbaren Form- und Elo-Daten.",
+  it:"Sfide immaginarie valutate dal nostro modello ATP con forma ed Elo di fine stagione o con gli ultimi dati disponibili.",
 };
 
 function roundPresentation(round:string){

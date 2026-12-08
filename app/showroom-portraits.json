@@ -2,14 +2,14 @@
   "Roger Federer|2006": {"file":"federer-melbourne-2011.webp","year":2011,"homeSide":"right","scale":1.2},
   "Rafael Nadal|2010": {"file":"nadal-paris-2012.webp","year":2012,"homeSide":"right","scale":1.1},
   "Novak Djokovic|2011": {"file":"djokovic-rome-2016.webp","year":2016,"homeSide":"left"},
-  "Gael Monfils|2016": {"file":"monfils-paris-2011.webp","year":2011,"scale":2},
-  "Jo-Wilfried Tsonga|2015": {"file":"tsonga-new-york-2009.webp","year":2009,"homeSide":"right"},
   "Andy Murray|2016": {"file":"murray-wimbledon-2011.webp","year":2011,"homeSide":"right","scale":1.2},
-  "Stan Wawrinka|2015": {"file":"wawrinka-london-2014.webp","year":2014,"homeSide":"left"},
-  "Juan Martin del Potro|2009": {"file":"del-potro-paris-2009.webp","year":2009,"homeSide":"right","scale":2},
-  "Gustavo Kuerten|2001": {"file":"kuerten-farewell-2008.webp","year":2008},
   "Lleyton Hewitt|2002": {"file":"hewitt-sydney-2006.webp","year":2006,"homeSide":"right","scale":2,"cropSides":true},
   "Pete Sampras|1994": {"file":"sampras-cincinnati-1992.webp","year":1992},
   "Andre Agassi|1995": {"file":"agassi-paris-2005.webp","year":2005,"homeSide":"right"},
-  "Marat Safin|2000": {"file":"safin-monte-carlo-2007.webp","year":2007,"homeSide":"right","scale":2}
+  "Jannik Sinner|2026": {"file":"sinner-paris-2025.webp","year":2025,"homeSide":"left"},
+  "Carlos Alcaraz|2026": {"file":"alcaraz-paris-2025.webp","year":2025,"homeSide":"right"},
+  "Alexander Zverev|2026": {"file":"zverev-washington-2017.webp","year":2017,"homeSide":"right","partial":true},
+  "Casper Ruud|2026": {"file":"ruud-davis-cup-2017.webp","year":2017,"homeSide":"right"},
+  "Ben Shelton|2026": {"file":"shelton-wimbledon-2025.webp","year":2025,"partial":true},
+  "Taylor Fritz|2026": {"file":"fritz-wimbledon-2025.webp","year":2025}
 }

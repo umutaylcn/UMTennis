@@ -186,6 +186,7 @@
 .analysis-player .analysis-photo-zone .portrait-shell.portrait-bounded{clip-path:inset(-200% 0 -200% 0)}
 .analysis-player .analysis-photo-zone .showroom-portrait{overflow:visible}
 .analysis-player .analysis-photo-zone .showroom-portrait img{transform:scale(var(--showroom-zoom,1)) scaleX(var(--showroom-direction,1));transform-origin:center bottom}
+.analysis-player .analysis-photo-zone .showroom-portrait-partial{mask-image:linear-gradient(#000 75%,transparent 100%)}
 .analysis-player .analysis-photo-zone .showroom-portrait-bounded{clip-path:inset(-200% 0 -200% 0)}
 @media(max-width:850px){.analysis-player .analysis-photo-zone .showroom-portrait{clip-path:inset(-200% 0 -200% 0)}}
 .player-rank-overlay{position:absolute;z-index:4;right:18px;bottom:20px;width:auto;max-width:88%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;text-shadow:0 3px 11px rgba(0,0,0,.98),0 0 22px rgba(0,0,0,.88)}
@@ -353,16 +354,33 @@
 .elo-controls,.elo-duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .elo-panel label{display:grid;gap:5px;color:#d4dfd8;font-size:12px;font-weight:750;min-width:0}
 .elo-panel select,.elo-panel input{min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--elo-rule);border-radius:7px;color:#f3f8f4;background:var(--elo-board);color-scheme:dark;font-size:14px}
-.elo-rankings .elo-controls{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);width:min(100%,370px);align-items:center;gap:8px;margin:0 auto 14px}
-.elo-rankings .elo-controls label{position:relative;isolation:isolate;display:block;color:#c6d3ca;font-size:10px;font-weight:750;letter-spacing:.065em;text-transform:uppercase;cursor:pointer}
-.elo-rankings .elo-controls label>span{position:absolute;inset-block-start:9px;inset-inline-start:11px;text-align:start;pointer-events:none}
-.elo-rankings .elo-controls label::before{content:"";position:absolute;inset:4px 0;z-index:-1;border:1px solid #415245;border-radius:20px;background:#0d1914f2;pointer-events:none}
-@media(hover:hover){.elo-rankings .elo-controls label:hover::before{border-color:#819082}}
-.elo-rankings .elo-controls label:has(select:focus-visible)::before{border-color:#cddacf;box-shadow:0 0 0 1px #cddacf}
-.elo-rankings .elo-controls select{appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:51px;padding:13px 20px 0;border:0;border-radius:16px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23c9ff45' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px bottom 12px/11px 11px no-repeat;color:#fff;font-size:13px;font-weight:700;line-height:1;letter-spacing:normal;text-align:center;text-align-last:center;text-transform:none;text-overflow:ellipsis;cursor:pointer}
-.elo-rankings .elo-controls select:focus-visible{outline:none}
-.elo-rankings .elo-controls select option{background:#101b15;color:#fff}
-@media(max-width:600px){.elo-rankings .elo-controls select{font-size:16px}}
+.site-screen:has(.elo-panel[data-ranking-surface="hard"]) .page-background{background-image:url('/backgrounds/hard.png')}
+.site-screen:has(.elo-panel[data-ranking-surface="clay"]) .page-background{background-image:url('/backgrounds/clay.png')}
+.site-screen:has(.elo-panel[data-ranking-surface="grass"]) .page-background{background-image:url('/backgrounds/grass.png')}
+.elo-rankings .elo-controls{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);width:min(100%,390px);gap:8px;margin:0 auto 18px}
+.elo-filter{min-width:0}
+.elo-filter summary{position:relative;display:grid;gap:4px;align-content:center;min-height:51px;padding:6px 26px;border:1px solid #ffffff36;border-radius:9px;background:linear-gradient(165deg,#213029,#101913);list-style:none;cursor:pointer;text-align:center}
+.elo-filter summary::-webkit-details-marker{display:none}
+.elo-filter-title{justify-self:start;margin-left:-15px;color:#b9cbbf;font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.elo-filter summary strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;letter-spacing:.01em}
+.elo-filter summary>i{position:absolute;right:12px;bottom:15px;width:7px;height:7px;border:solid #aabbb0;border-width:0 1px 1px 0;transform:rotate(45deg);transition:transform .16s}
+.elo-filter[open] summary{border-color:#869888;background:#21342a}
+.elo-filter[open] summary>i{transform:translateY(3px) rotate(225deg)}
+.elo-filter summary:focus-visible,.elo-filter .elo-filter-popover button:focus-visible{outline:2px solid #cedbd0;outline-offset:1px}
+.elo-filter-popover{position:absolute;inset:calc(100% + 7px) auto auto 0;width:min(100%,272px);max-height:min(350px,58dvh);overflow:auto;overscroll-behavior:contain;padding:7px;border:1px solid #506557;border-radius:12px;background:#101b16;box-shadow:0 16px 38px #000b;color-scheme:dark;animation:elo-menu-in .15s ease-out}
+.elo-filter:last-child .elo-filter-popover{inset-inline:auto 0;width:min(100%,178px)}
+.elo-filter-options{display:grid;gap:4px}
+.elo-filter-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff21}
+.elo-filter-caption{grid-column:1/-1;padding:2px 6px 4px;color:#b9cbbf;font-size:10px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.elo-filter-popover button{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 9px;border:1px solid transparent;border-radius:6px;background:#ffffff06;text-align:start;font-size:13px;font-weight:700;cursor:pointer}
+.elo-filter-years button{justify-content:center;padding-inline:0;font-variant-numeric:tabular-nums}
+.elo-filter-popover button[aria-pressed="true"]{border-color:#a6d33f60;background:#b9ee4714;color:#dbff93}
+@media(hover:hover){.elo-filter-popover button:hover{background:#ffffff15}}
+@media(max-width:480px){.elo-filter summary{min-height:56px;padding-inline:20px}.elo-filter summary strong{white-space:normal;text-wrap:balance;line-height:1.12}.elo-filter-title{margin-left:-9px}.elo-filter summary>i{right:10px}}
+.elo-court-swatch{flex:none;width:15px;height:12px;border:1px solid #ffffffa0;border-radius:2px;background:linear-gradient(90deg,transparent 45%,#fff9 45% 55%,transparent 55%),var(--court-color,#7e8d81)}
+[data-court="hard"]{--court-color:#437dc1}[data-court="clay"]{--court-color:#b8613f}[data-court="grass"]{--court-color:#577f3d}
+@keyframes elo-menu-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.elo-filter-popover{animation:none}.elo-filter summary>i{transition:none}}
 .elo-panel :is(select,input,button):focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .elo-podium{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr) minmax(0,1fr);align-items:end;gap:clamp(4px,1.4vw,15px);margin:0 0 4px;padding:clamp(22px,3vw,34px) clamp(6px,5.5vw,66px) 12px;list-style:none}
 .elo-podium::before{content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(ellipse at 50% 50%,#254333 0,var(--elo-court) 57%,transparent 100%);mask-image:linear-gradient(transparent,#000 22%,#000 38%,transparent 100%);pointer-events:none}

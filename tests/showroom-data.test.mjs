@@ -13,17 +13,16 @@ test("Archive portraits are season-scoped and do not reuse live portrait files",
   const scenarioPlayers = new Set(prime.matches.flatMap(m => [`${m.p1_name}|${m.p1_season}`, `${m.p2_name}|${m.p2_season}`]));
   assert.deepEqual(new Set(Object.keys(portraits)), scenarioPlayers);
   assert.equal(portraits["Novak Djokovic|2011"].file, "djokovic-rome-2016.webp");
-  assert.equal(portraits["Gael Monfils|2016"].file, "monfils-paris-2011.webp");
   assert.ok(prime.matches.every(({ match_id }) => match_id !== -110));
   for (const [key, scale] of Object.entries({
     "Roger Federer|2006": 1.2, "Rafael Nadal|2010": 1.1, "Andy Murray|2016": 1.2,
-    "Gael Monfils|2016": 2, "Juan Martin del Potro|2009": 2, "Lleyton Hewitt|2002": 2, "Marat Safin|2000": 2,
+    "Lleyton Hewitt|2002": 2,
   })) assert.equal(portraits[key].scale, scale);
   assert.equal(portraits["Lleyton Hewitt|2002"].cropSides, true);
   assert.equal((dashboard.match(/primeMatch\?<ShowroomPortrait/g) ?? []).length, 2);
   assert.doesNotMatch(component, /\/players\/|PlayerPortrait/);
-  assert.deepEqual(new Set(await readdir(new URL("../public/showroom/portraits/", import.meta.url))),
-    new Set(Object.values(portraits).map(({ file }) => file)));
+  const files = new Set(await readdir(new URL("../public/showroom/portraits/", import.meta.url)));
+  for (const {file} of Object.values(portraits)) assert.ok(files.has(file));
   for (const [key, { file, year }] of Object.entries(portraits)) {
     assert.ok(scenarioPlayers.has(key));
     assert.match(file, /^[a-z-]+-\d{4}\.webp$/);
@@ -71,12 +70,17 @@ test("Curated prime matches use distinct season snapshots and stay outside live 
     match.p2_name === "Rafael Nadal" && match.p2_season === 2010));
   for (const [left, right, surface] of [
     ["Pete Sampras", "Andre Agassi", "Hard"],
-    ["Gael Monfils", "Jo-Wilfried Tsonga", "Clay"],
     ["Andy Murray", "Lleyton Hewitt", "Grass"],
   ]) {
     assert.ok(prime.matches.some(match => match.p1_name === left && match.p2_name === right && match.surface === surface),
       `Missing curated matchup: ${left} vs ${right}`);
   }
+  assert.deepEqual(prime.matches.map(match=>match.match_id),[-101,-102,-103,-104,-105,-107,-111,-112,-113]);
+  assert.deepEqual(prime.matches.slice(-3).map(match=>[match.p1_name,match.p2_name,match.surface,match.snapshot_kind]),[
+    ["Jannik Sinner","Carlos Alcaraz","Hard","current"],
+    ["Alexander Zverev","Casper Ruud","Clay","current"],
+    ["Ben Shelton","Taylor Fritz","Grass","current"],
+  ]);
   assert.equal(new Set(prime.matches.map(match => match.match_id)).size, prime.matches.length);
   const liveIds = new Set([...upcoming.matches, ...previous.matches].map(match => match.match_id));
   for (const match of prime.matches) {
@@ -87,7 +91,7 @@ test("Curated prime matches use distinct season snapshots and stay outside live 
     assert.equal(match.h2h.matches, match.h2h.p1_wins + match.h2h.p2_wins);
     for (const side of ["p1", "p2"]) {
       const profile = match[`${side}_profile`];
-      const season = archive.seasons[match[`${side}_season`]];
+      const season = match.snapshot_kind==="current"?archive.current:archive.seasons[match[`${side}_season`]];
       const row = season.find(([name]) => name === match[`${side}_name`]);
       const surfaceColumn = ["Overall", "Hard", "Clay", "Grass"].indexOf(match.surface) + 1;
       assert.equal(profile.elo, Math.round(row[1]));

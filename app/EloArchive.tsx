@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { matchesSearch } from "./search";
 
 const dimensions = ["Overall", "Hard", "Clay", "Grass"] as const;
@@ -64,6 +64,15 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   const [dimension,setDimension]=useState<Dimension>("Overall");
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(40);
+  const filters=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const closeOutside=(event:PointerEvent)=>{
+      if(event.target instanceof Node&&!filters.current?.contains(event.target))
+        filters.current?.querySelectorAll("details[open]").forEach(menu=>menu.removeAttribute("open"));
+    };
+    document.addEventListener("pointerdown",closeOutside);
+    return ()=>document.removeEventListener("pointerdown",closeOutside);
+  },[]);
   const isPeak=period==="peaks";
   const ranked=(()=>{
     const index=dimensions.indexOf(dimension)+1;
@@ -76,15 +85,15 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   const visible=ranked.filter(row=>matchesSearch(query,[row.name]));
   const podium=query.trim()?[]:visible.slice(0,3);
   const tableRows=visible.slice(podium.length,limit);
-  return <div className="elo-panel">
-    <div className="elo-controls">
-      <label><span>{labels.scope}</span><select value={period} onChange={event=>{setPeriod(event.target.value);setLimit(40);}}>
-        <option value="current">{labels.current}</option><option value="peaks">{labels.peaks}</option>
-        {Object.keys(data.seasons).reverse().map(year=><option key={year} value={year}>{year}</option>)}
-      </select></label>
-      <label><span>{labels.surface}</span><select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setLimit(40);}}>
-        {dimensions.map(key=><option key={key} value={key}>{key==="Overall"?labels.overall:key}</option>)}
-      </select></label>
+  const periods=[{value:"current",label:labels.current},{value:"peaks",label:labels.peaks}];
+  const seasons=Object.keys(data.seasons).sort((a,b)=>Number(b)-Number(a)).map(year=>({value:year,label:year}));
+  const surfaces=dimensions.map(key=>({value:key,label:key==="Overall"?labels.overall:key}));
+  return <div className="elo-panel" data-ranking-surface={dimension.toLowerCase()}>
+    <div className="elo-controls" ref={filters}>
+      <RankingFilter title={labels.scope} value={period} groups={[{options:periods},{title:labels.season,options:seasons}]}
+        onChange={value=>{setPeriod(value);setLimit(40);}}/>
+      <RankingFilter title={labels.surface} value={dimension} surface groups={[{options:surfaces}]}
+        onChange={value=>{setDimension(value as Dimension);setLimit(40);}}/>
     </div>
     <div className="elo-board">
       <div className="elo-board-toolbar">
@@ -111,4 +120,40 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
       <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {data.stateAsOf.slice(0,10)}.</span></p>
     </div>
   </div>;
+}
+
+type FilterGroup = {title?:string;options:{value:string;label:string}[]};
+
+function RankingFilter({title,value,surface=false,groups,onChange}:{
+  title:string;value:string;surface?:boolean;groups:FilterGroup[];onChange:(value:string)=>void;
+}){
+  const menu=useRef<HTMLDetailsElement>(null);
+  const trigger=useRef<HTMLElement>(null);
+  const chosen=groups.flatMap(group=>group.options).find(option=>option.value===value)?.label??value;
+  const close=()=>{if(menu.current)menu.current.open=false;trigger.current?.focus();};
+  const closeOnEscape=(event:KeyboardEvent)=>{
+    if(event.key==="Escape"&&menu.current?.open){event.preventDefault();close();}
+  };
+  return <details className="elo-filter" ref={menu} onToggle={event=>{
+    const self=event.currentTarget;
+    if(self.open)self.parentElement?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(other=>{
+      if(other!==self)other.open=false;
+    });
+  }}>
+    <summary ref={trigger} onKeyDown={closeOnEscape}>
+      <span className="elo-filter-title">{title}</span>
+      <strong>{chosen}</strong><i aria-hidden="true"/>
+    </summary>
+    <div className="elo-filter-popover">
+      {groups.map((group,index)=><div className={group.title?"elo-filter-years":"elo-filter-options"} key={index}>
+        {group.title&&<div className="elo-filter-caption">{group.title}</div>}
+        {group.options.map(option=><button type="button" key={option.value} aria-pressed={option.value===value}
+          data-court={surface?option.value.toLowerCase():undefined}
+          onKeyDown={closeOnEscape} onClick={()=>{onChange(option.value);close();}}>
+          {surface&&<span className="elo-court-swatch" aria-hidden="true"/>}
+          {option.label}
+        </button>)}
+      </div>)}
+    </div>
+  </details>;
 }

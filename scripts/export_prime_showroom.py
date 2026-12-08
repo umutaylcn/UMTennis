@@ -25,13 +25,7 @@ DJOKOVIC = ("Novak Djokovic", 2011)
 MURRAY = ("Andy Murray", 2016)
 SAMPRAS = ("Pete Sampras", 1994)
 AGASSI = ("Andre Agassi", 1995)
-MONFILS = ("Gael Monfils", 2016)
-TSONGA = ("Jo-Wilfried Tsonga", 2015)
 HEWITT = ("Lleyton Hewitt", 2002)
-KUERTEN = ("Gustavo Kuerten", 2001)
-WAWRINKA = ("Stan Wawrinka", 2015)
-SAFIN = ("Marat Safin", 2000)
-DEL_POTRO = ("Juan Martin del Potro", 2009)
 # Stable IDs belong exclusively to Showroom; they are not provider fixture IDs.
 # Display the most recognizable matchups first, independent of model scores.
 SCENARIOS = (
@@ -41,9 +35,9 @@ SCENARIOS = (
     (-104, DJOKOVIC, NADAL, "Australian Open", "Hard", "F"),
     (-105, SAMPRAS, AGASSI, "US Open", "Hard", "F"),
     (-107, MURRAY, HEWITT, "Wimbledon", "Grass", "F"),
-    (-109, SAFIN, DEL_POTRO, "US Open", "Hard", "F"),
-    (-108, KUERTEN, WAWRINKA, "Roland Garros", "Clay", "F"),
-    (-106, MONFILS, TSONGA, "Roland Garros", "Clay", "SF"),
+    (-111, ("Jannik Sinner", 2026), ("Carlos Alcaraz", 2026), "Australian Open", "Hard", "F"),
+    (-112, ("Alexander Zverev", 2026), ("Casper Ruud", 2026), "Roland Garros", "Clay", "SF"),
+    (-113, ("Ben Shelton", 2026), ("Taylor Fritz", 2026), "Wimbledon", "Grass", "QF"),
 )
 
 
@@ -69,7 +63,9 @@ def build_showroom(root):
     bios.index = bios["name_first"] + " " + bios["name_last"]
     replay = CurrentStateEngine(model_state.elo_config)
     presentation = ArchivePresentation(ROOT, replay, use_cache=False)
-    years = sorted({side[1] for _, left, right, *_ in SCENARIOS for side in (left, right)})
+    current_year = model_state.state_as_of.year
+    active = PlayerPresentationService(root, model_state)
+    years = sorted({side[1] for _, left, right, *_ in SCENARIOS for side in (left, right) if side[1] < current_year})
     states, profiles, h2hs = {}, {}, {}
     for year, rows in history[dates.dt.year <= max(years)].groupby(dates.dt.year, sort=True):
         replay.bootstrap(rows)
@@ -88,12 +84,23 @@ def build_showroom(root):
             if year == min(left[1], right[1]):
                 h2hs[match_id] = replay.head_to_head_snapshot(left[0], right[0], surface)
 
+    for match_id, left, right, _, surface, _ in SCENARIOS:
+        if left[1] == right[1] == current_year:
+            for name, year in (left, right):
+                player = model_state.players[name]
+                states[name, year] = deepcopy(player)
+                profiles[name, year, surface] = active.player_snapshot(name, surface, model_state.state_as_of + pd.Timedelta(seconds=1), player.rank)
+            h2hs[match_id] = model_state.head_to_head_snapshot(left[0], right[0], surface)
+
     matches = []
     for match_id, left, right, tournament, surface, round_code in SCENARIOS:
         shared_year = min(left[1], right[1])
         # Both sides stay frozen at their own season, not aged to a common date.
         scenario = CurrentStateEngine(replace(model_state.elo_config, annual_regression=0))
-        fixture = {"start_time_utc": cutoff(shared_year), "tournament_name": tournament, "surface": surface, "round": round_code}
+        current = left[1] == right[1] == current_year
+        state_as_of = model_state.state_as_of if current else cutoff(shared_year) - pd.Timedelta(seconds=1)
+        start = state_as_of + pd.Timedelta(seconds=1)
+        fixture = {"start_time_utc": start, "tournament_name": tournament, "surface": surface, "round": round_code}
         pair = tuple(sorted((left[0], right[0])))
         h2h = h2hs[match_id]
         ages, player_profiles = [], []
@@ -107,7 +114,7 @@ def build_showroom(root):
                 rank_points = player.rank_points = float("nan")
             bio = bios.loc[name]
             birthday = pd.to_datetime(str(int(bio.dob)), format="%Y%m%d")
-            ages.append(scenario._age(birthday, cutoff(year) - pd.Timedelta(days=1)))
+            ages.append(scenario._age(birthday, state_as_of if current else cutoff(year) - pd.Timedelta(days=1)))
             player_profiles.append(profiles[name, year, surface])
             fixture.update({f"{side}_historical_name": name, f"{side}_current_rank": player.rank,
                             f"{side}_current_rank_points": rank_points, f"{side}_hand": bio.hand,
@@ -122,8 +129,8 @@ def build_showroom(root):
         p1, p2 = player_profiles
         matches.append({
             **prediction, "match_id": match_id, "tournament_name": tournament, "surface": surface,
-            "round": round_code, "start_time_utc": cutoff(shared_year).isoformat(), "schedule_precision": "date_only",
-            "state_as_of_utc": (cutoff(shared_year) - pd.Timedelta(seconds=1)).isoformat(),
+            "round": round_code, "start_time_utc": start.isoformat(), "schedule_precision": "date_only",
+            "state_as_of_utc": state_as_of.isoformat(), "snapshot_kind": "current" if current else "season-end",
             "p1_season": left[1], "p2_season": right[1], "h2h_through_season": shared_year,
             "p1_id": None, "p2_id": None,
             "p1_rank": p1["atp_rank"], "p2_rank": p2["atp_rank"],
