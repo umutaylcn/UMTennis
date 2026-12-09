@@ -886,7 +886,7 @@ function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:
     return unique.flatMap((value,index)=>index&&value-unique[index-1]>1?[`gap-${value}`,value]:[value]);
   },[currentPage,pageCount]);
   return <section className="previous-page">
-    <div className="previous-heading"><div><span className="history-dot"/>UMTENNIS TRACK RECORD</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong>{accuracy.toFixed(2)}% <span>{labels.accuracy}</span></strong>}</div>
+    <div className="previous-heading"><div><span className="history-dot"/>UMTENNIS TRACK RECORD</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong><b>{accuracy.toFixed(2)}%</b><span>{labels.accuracy}</span></strong>}</div>
     <div className="history-filter-panel">
       <label className="history-search"><span aria-hidden="true"/><input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder={labels.search} aria-label={labels.search}/>{query&&<button type="button" onClick={()=>{setQuery("");setPage(1);}} aria-label={labels.clear}>×</button>}</label>
       <div className="history-filter-selects">
@@ -1148,7 +1148,7 @@ export function MatchDashboard(){
         <div className="analysis-stage">
           <article className="analysis-player left">
             <h1 className="analysis-player-name">{selected.p1_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left"/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p1_win_probability)}</b></div>
           </article>
           <section className="comparison-spine">
@@ -1173,7 +1173,7 @@ export function MatchDashboard(){
           </section>
           <article className="analysis-player right">
             <h1 className="analysis-player-name">{selected.p2_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right"/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p2_win_probability)}</b></div>
           </article>
         </div>

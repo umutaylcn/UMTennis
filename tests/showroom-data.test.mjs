@@ -4,7 +4,7 @@ import test from "node:test";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 
-test("Archive portraits are season-scoped and do not reuse live portrait files", async () => {
+test("Only explicitly selected Showroom players reuse the live match portrait", async () => {
   const [portraits, prime, dashboard, component] = await Promise.all([
     load("../app/showroom-portraits.json"), load("../app/prime-showroom-data.json"),
     readFile(new URL("../app/MatchDashboard.tsx", import.meta.url), "utf8"),
@@ -15,16 +15,26 @@ test("Archive portraits are season-scoped and do not reuse live portrait files",
   assert.equal(portraits["Novak Djokovic|2011"].file, "djokovic-rome-2016.webp");
   assert.ok(prime.matches.every(({ match_id }) => match_id !== -110));
   for (const [key, scale] of Object.entries({
-    "Roger Federer|2006": 1.2, "Rafael Nadal|2010": 1.1, "Andy Murray|2016": 1.2,
+    "Roger Federer|2006": 1.02, "Rafael Nadal|2010": 1.1, "Andy Murray|2016": 1.2,
     "Lleyton Hewitt|2002": 2,
   })) assert.equal(portraits[key].scale, scale);
   assert.equal(portraits["Lleyton Hewitt|2002"].cropSides, true);
+  assert.equal(portraits["Roger Federer|2006"].homeSide,"left");
+  assert.equal(portraits["Roger Federer|2006"].file,"federer-usopen-editorial-2006.webp");
+  assert.equal(portraits["Andy Murray|2016"].homeSide,"left");
+  assert.equal(portraits["Casper Ruud|2026"].homeSide,"left");
+  assert.equal(portraits["Casper Ruud|2026"].scale,1.2);
+  assert.equal(portraits["Taylor Fritz|2026"].scale,1.1);
+  assert.deepEqual(Object.keys(portraits).filter(key=>portraits[key].source==="match").sort(),
+    ["Alexander Zverev|2026","Ben Shelton|2026"]);
+  assert.equal((dashboard.match(/matchPortrait={<PlayerPortrait/g) ?? []).length,2);
   assert.equal((dashboard.match(/primeMatch\?<ShowroomPortrait/g) ?? []).length, 2);
   assert.doesNotMatch(component, /\/players\/|PlayerPortrait/);
   const files = new Set(await readdir(new URL("../public/showroom/portraits/", import.meta.url)));
-  for (const {file} of Object.values(portraits)) assert.ok(files.has(file));
-  for (const [key, { file, year }] of Object.entries(portraits)) {
+  for (const [key, { file, year, source }] of Object.entries(portraits)) {
     assert.ok(scenarioPlayers.has(key));
+    if(source==="match"){assert.equal(file,undefined);continue;}
+    assert.ok(files.has(file));
     assert.match(file, /^[a-z-]+-\d{4}\.webp$/);
     assert.ok(file.endsWith(`${year}.webp`));
     const data = await readFile(new URL(`../public/showroom/portraits/${file}`, import.meta.url));

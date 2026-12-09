@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { matchesSearch } from "./search";
 
 const dimensions = ["Overall", "Hard", "Clay", "Grass"] as const;
+const pageSize = 40;
 type Dimension = typeof dimensions[number];
 type Rating = [string, number, number | null, number | null, number | null];
 type Archive = {
@@ -20,7 +21,7 @@ const copy = {
     simulator:"Choose a season-end snapshot or each player’s peak on the selected surface.",
     prime:"Surface peak",
     method:"50% overall Elo + 50% surface Elo. A cross-era simulation, not an ensemble prediction or a calibrated probability.",
-    search:"Search player", more:"Show more", empty:"No ratings found.", peakYear:"Peak year",
+    search:"Search player", more:"Show more", less:"Show less", empty:"No ratings found.", peakYear:"Peak year",
     podium:"Top three", standings:"Leaderboard", places:["1st place", "2nd place", "3rd place"],
     pending:"Loading Elo archive…", failed:"Elo archive could not load.", retry:"Try again", noSurface:"No recorded Elo on this surface for this selection.",
   },
@@ -32,7 +33,7 @@ const copy = {
     simulator:"Her oyuncu için ayrı ayrı sezon sonunu veya seçili zemindeki Elo zirvesini kullan.",
     prime:"Zemin zirvesi",
     method:"%50 genel Elo + %50 zemin Elo’su. Bu bir dönemler arası simülasyon; ensemble tahmini veya kalibre edilmiş kazanma olasılığı değil.",
-    search:"Oyuncu ara", more:"Daha fazla göster", empty:"Rating bulunamadı.", peakYear:"Zirve sezonu",
+    search:"Oyuncu ara", more:"Daha fazla göster", less:"Daha az göster", empty:"Rating bulunamadı.", peakYear:"Zirve sezonu",
     podium:"İlk üç", standings:"Sıralama", places:["1. sıra", "2. sıra", "3. sıra"],
     pending:"Elo arşivi yükleniyor…", failed:"Elo arşivi yüklenemedi.", retry:"Tekrar dene", noSurface:"Bu seçimde ilgili zemin için Elo kaydı yok.",
   },
@@ -63,7 +64,8 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   const [period,setPeriod]=useState("current");
   const [dimension,setDimension]=useState<Dimension>("Overall");
   const [query,setQuery]=useState("");
-  const [limit,setLimit]=useState(40);
+  const [limit,setLimit]=useState(pageSize);
+  const moreButton=useRef<HTMLButtonElement>(null);
   const filters=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const closeOutside=(event:PointerEvent)=>{
@@ -91,14 +93,14 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   return <div className="elo-panel" data-ranking-surface={dimension.toLowerCase()}>
     <div className="elo-controls" ref={filters}>
       <RankingFilter title={labels.scope} value={period} groups={[{options:periods},{title:labels.season,options:seasons}]}
-        onChange={value=>{setPeriod(value);setLimit(40);}}/>
+        onChange={value=>{setPeriod(value);setLimit(pageSize);}}/>
       <RankingFilter title={labels.surface} value={dimension} surface groups={[{options:surfaces}]}
-        onChange={value=>{setDimension(value as Dimension);setLimit(40);}}/>
+        onChange={value=>{setDimension(value as Dimension);setLimit(pageSize);}}/>
     </div>
     <div className="elo-board">
       <div className="elo-board-toolbar">
         <h2 id="elo-standings-heading">{labels.standings}</h2>
-        <label className="elo-search"><span className="elo-visually-hidden">{labels.search}</span><input type="search" placeholder={labels.search} value={query} onChange={event=>{setQuery(event.target.value);setLimit(40);}}/></label>
+        <label className="elo-search"><span className="elo-visually-hidden">{labels.search}</span><input type="search" placeholder={labels.search} value={query} onChange={event=>{setQuery(event.target.value);setLimit(pageSize);}}/></label>
       </div>
       {podium.length>0&&(
         // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari removes list semantics when list markers are hidden.
@@ -107,14 +109,23 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
             <div className="elo-podium-name">{row.name}</div>
             <div className="elo-podium-rating"><strong>{Math.round(row.value)}</strong> <span>Elo</span></div>
             {isPeak&&<div className="elo-podium-season">{labels.peakYear} {row.year}</div>}
-            <div className="elo-podium-base"><span aria-hidden="true">{row.rank}</span><span className="elo-visually-hidden">{labels.places[row.rank-1]}</span></div>
+            <div className="elo-podium-base">
+              <div className="elo-podium-front" aria-hidden="true">{row.rank}</div>
+              <span className="elo-visually-hidden">{labels.places[row.rank-1]}</span>
+            </div>
           </li>)}
         </ol>)}
       {tableRows.length>0&&<table aria-labelledby="elo-standings-heading"><thead><tr><th scope="col">#</th><th scope="col">{labels.player}</th><th scope="col">Elo</th>{isPeak&&<th scope="col">{labels.peakYear}</th>}</tr></thead>
         <tbody>{tableRows.map(row=><tr key={row.name} data-rank={row.rank} data-rank-tier={row.rank<=3?["gold","silver","bronze"][row.rank-1]:row.rank<=10?"top-ten":undefined}><td><span className="elo-rank-chip">{row.rank}</span></td><th scope="row">{row.name}</th><td className="elo-row-rating">{Math.round(row.value)}<span className="elo-rating-unit" aria-hidden="true">Elo</span></td>{isPeak&&<td>{row.year}</td>}</tr>)}</tbody>
       </table>}
       {!visible.length&&<p className="elo-empty" role="status">{labels.empty}</p>}
-      {visible.length>limit&&<button type="button" className="showroom-cta elo-more" onClick={()=>setLimit(limit+40)}>{labels.more}</button>}
+      {visible.length>pageSize&&<div className="elo-page-actions">
+        {limit>pageSize&&<button type="button" className="showroom-cta elo-less" onClick={()=>{
+          setLimit(pageSize);
+          requestAnimationFrame(()=>moreButton.current?.focus());
+        }}>{labels.less}</button>}
+        {visible.length>limit&&<button type="button" className="showroom-cta elo-more" ref={moreButton} onClick={()=>setLimit(current=>current+pageSize)}>{labels.more}</button>}
+      </div>}
     </div>
     <div className="elo-ranking-footer">
       <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {data.stateAsOf.slice(0,10)}.</span></p>
@@ -134,7 +145,7 @@ function RankingFilter({title,value,surface=false,groups,onChange}:{
   const closeOnEscape=(event:KeyboardEvent)=>{
     if(event.key==="Escape"&&menu.current?.open){event.preventDefault();close();}
   };
-  return <details className="elo-filter" ref={menu} onToggle={event=>{
+  return <details className={surface?"elo-filter elo-filter-surface":"elo-filter"} ref={menu} onToggle={event=>{
     const self=event.currentTarget;
     if(self.open)self.parentElement?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(other=>{
       if(other!==self)other.open=false;
@@ -150,7 +161,6 @@ function RankingFilter({title,value,surface=false,groups,onChange}:{
         {group.options.map(option=><button type="button" key={option.value} aria-pressed={option.value===value}
           data-court={surface?option.value.toLowerCase():undefined}
           onKeyDown={closeOnEscape} onClick={()=>{onChange(option.value);close();}}>
-          {surface&&<span className="elo-court-swatch" aria-hidden="true"/>}
           {option.label}
         </button>)}
       </div>)}
