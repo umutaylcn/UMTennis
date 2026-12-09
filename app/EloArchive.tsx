@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { matchesSearch } from "./search";
+import { surfaceLabel, type Language } from "./view-labels";
 
 const dimensions = ["Overall", "Hard", "Clay", "Grass"] as const;
 const pageSize = 40;
@@ -14,6 +15,7 @@ type Archive = {
 
 const copy = {
   en: {
+    heading:"Elo Ranking",
     current:"Current", peaks:"All-time peaks", season:"Season", player:"Player", surface:"Surface", scope:"Period", overall:"Overall",
     yearEnd:"Season-end Elo for players who competed that year. The latest season uses available data.",
     peakRule:"Each player’s highest recorded post-match Elo. Peak years can differ by surface.",
@@ -26,6 +28,7 @@ const copy = {
     pending:"Loading Elo archive…", failed:"Elo archive could not load.", retry:"Try again", noSurface:"No recorded Elo on this surface for this selection.",
   },
   tr: {
+    heading:"Elo Sıralaması",
     current:"Güncel", peaks:"Tüm zamanların zirvesi", season:"Sezon", player:"Oyuncu", surface:"Zemin", scope:"Dönem", overall:"Genel",
     yearEnd:"O yıl oynayan oyuncuların sezon sonu Elo’su. Son sezon için mevcut veriler kullanılır.",
     peakRule:"Her oyuncunun maç sonrası ulaştığı en yüksek Elo. Zirve sezonu zemine göre değişebilir.",
@@ -33,17 +36,53 @@ const copy = {
     simulator:"Her oyuncu için ayrı ayrı sezon sonunu veya seçili zemindeki Elo zirvesini kullan.",
     prime:"Zemin zirvesi",
     method:"%50 genel Elo + %50 zemin Elo’su. Bu bir dönemler arası simülasyon; ensemble tahmini veya kalibre edilmiş kazanma olasılığı değil.",
-    search:"Oyuncu ara", more:"Daha fazla göster", less:"Daha az göster", empty:"Rating bulunamadı.", peakYear:"Zirve sezonu",
+    search:"Oyuncu ara", more:"Daha fazla göster", less:"Daha az göster", empty:"Elo kaydı bulunamadı.", peakYear:"Zirve sezonu",
     podium:"İlk üç", standings:"Sıralama", places:["1. sıra", "2. sıra", "3. sıra"],
     pending:"Elo arşivi yükleniyor…", failed:"Elo arşivi yüklenemedi.", retry:"Tekrar dene", noSurface:"Bu seçimde ilgili zemin için Elo kaydı yok.",
   },
+  fr: {
+    heading:"Classement Elo", current:"Actuel", peaks:"Records historiques", season:"Saison", player:"Joueur", surface:"Surface", scope:"Période", overall:"Toutes surfaces",
+    yearEnd:"Elo de fin de saison des joueurs ayant disputé des matchs cette année-là. Pour la dernière saison, seules les données disponibles sont utilisées.",
+    peakRule:"Meilleur Elo enregistré après un match pour chaque joueur. L’année du record peut varier selon la surface.",
+    currentRule:"Dernier Elo UMTennis disponible pour les joueurs actifs.", data:"Données au",
+    search:"Rechercher un joueur", more:"Afficher plus", less:"Afficher moins", empty:"Aucun classement trouvé.", peakYear:"Année du record",
+    podium:"Les trois premiers", standings:"Classement", places:["1re place","2e place","3e place"],
+    pending:"Chargement des archives Elo…", failed:"Impossible de charger les archives Elo.", retry:"Réessayer",
+  },
+  es: {
+    heading:"Clasificación Elo", current:"Actual", peaks:"Récords históricos", season:"Temporada", player:"Jugador", surface:"Superficie", scope:"Periodo", overall:"General",
+    yearEnd:"Elo al cierre de temporada de los jugadores que compitieron ese año. Para la última temporada se usan los datos disponibles.",
+    peakRule:"El Elo más alto de cada jugador tras un partido. El año del récord puede variar según la superficie.",
+    currentRule:"Último Elo UMTennis disponible de los jugadores activos.", data:"Datos hasta",
+    search:"Buscar jugador", more:"Mostrar más", less:"Mostrar menos", empty:"No se encontraron puntuaciones.", peakYear:"Año del récord",
+    podium:"Los tres primeros", standings:"Clasificación", places:["1.er puesto","2.º puesto","3.er puesto"],
+    pending:"Cargando el archivo Elo…", failed:"No se pudo cargar el archivo Elo.", retry:"Reintentar",
+  },
+  de: {
+    heading:"Elo-Rangliste", current:"Aktuell", peaks:"Allzeit-Bestwerte", season:"Saison", player:"Spieler", surface:"Belag", scope:"Zeitraum", overall:"Gesamt",
+    yearEnd:"Elo zum Saisonende für Spieler, die in diesem Jahr angetreten sind. Für die neueste Saison gelten die verfügbaren Daten.",
+    peakRule:"Höchster nach einem Match erfasster Elo-Wert je Spieler. Das Bestjahr kann sich je nach Belag unterscheiden.",
+    currentRule:"Letzter verfügbarer UMTennis-Elo-Wert der aktiven Spieler.", data:"Datenstand",
+    search:"Spieler suchen", more:"Mehr anzeigen", less:"Weniger anzeigen", empty:"Keine Elo-Werte gefunden.", peakYear:"Bestjahr",
+    podium:"Die besten drei", standings:"Rangliste", places:["1. Platz","2. Platz","3. Platz"],
+    pending:"Elo-Archiv wird geladen…", failed:"Das Elo-Archiv konnte nicht geladen werden.", retry:"Erneut versuchen",
+  },
+  it: {
+    heading:"Classifica Elo", current:"Attuale", peaks:"Massimi storici", season:"Stagione", player:"Giocatore", surface:"Superficie", scope:"Periodo", overall:"Generale",
+    yearEnd:"Elo di fine stagione dei giocatori che hanno gareggiato in quell’anno. Per l’ultima stagione si usano i dati disponibili.",
+    peakRule:"Elo più alto registrato dopo un incontro per ogni giocatore. L’anno del record può variare in base alla superficie.",
+    currentRule:"Ultimo Elo UMTennis disponibile per i giocatori attivi.", data:"Dati al",
+    search:"Cerca giocatore", more:"Mostra di più", less:"Mostra di meno", empty:"Nessun punteggio trovato.", peakYear:"Anno del record",
+    podium:"I primi tre", standings:"Classifica", places:["1º posto","2º posto","3º posto"],
+    pending:"Caricamento dell’archivio Elo…", failed:"Impossibile caricare l’archivio Elo.", retry:"Riprova",
+  },
 };
 
-export default function EloArchive({language}:{language:string}){
+export default function EloArchive({language}:{language:Language}){
   const [data,setData] = useState<Archive|null>(null);
   const [failed,setFailed] = useState(false);
   const [attempt,setAttempt] = useState(0);
-  const labels = language==="tr"?copy.tr:copy.en;
+  const labels = copy[language];
   useEffect(()=>{
     const request=new AbortController();
     fetch("/data/elo-archive.json",{signal:request.signal})
@@ -53,14 +92,14 @@ export default function EloArchive({language}:{language:string}){
     return ()=>request.abort();
   },[attempt]);
   return <section className="fixture-column elo-archive elo-rankings">
-    <h1 className="elo-ranking-heading"><span className="elo-ranking-wordmark"><span>UM</span>Tennis</span> Elo Ranking</h1>
+    <h1 className="elo-ranking-heading"><span className="elo-ranking-wordmark"><span>UM</span>Tennis</span> {labels.heading}</h1>
     {!data?<div className="message-card" role="status">{failed?labels.failed:labels.pending}
       {failed&&<button className="showroom-cta" type="button" onClick={()=>{setFailed(false);setAttempt(attempt+1);}}>{labels.retry}</button>}
-    </div>:<Rankings data={data} labels={labels}/>}
+    </div>:<Rankings data={data} labels={labels} language={language}/>}
   </section>;
 }
 
-function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
+function Rankings({data,labels,language}:{data:Archive;labels:typeof copy[Language];language:Language}){
   const [period,setPeriod]=useState("current");
   const [dimension,setDimension]=useState<Dimension>("Overall");
   const [query,setQuery]=useState("");
@@ -89,7 +128,7 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
   const tableRows=visible.slice(podium.length,limit);
   const periods=[{value:"current",label:labels.current},{value:"peaks",label:labels.peaks}];
   const seasons=Object.keys(data.seasons).sort((a,b)=>Number(b)-Number(a)).map(year=>({value:year,label:year}));
-  const surfaces=dimensions.map(key=>({value:key,label:key==="Overall"?labels.overall:key}));
+  const surfaces=dimensions.map(key=>({value:key,label:key==="Overall"?labels.overall:surfaceLabel(key,language)}));
   return <div className="elo-panel" data-ranking-surface={dimension.toLowerCase()}>
     <div className="elo-controls" ref={filters}>
       <RankingFilter title={labels.scope} value={period} groups={[{options:periods},{title:labels.season,options:seasons}]}
@@ -128,7 +167,7 @@ function Rankings({data,labels}:{data:Archive;labels:typeof copy.en}){
       </div>}
     </div>
     <div className="elo-ranking-footer">
-      <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {data.stateAsOf.slice(0,10)}.</span></p>
+      <p>{isPeak?labels.peakRule:period==="current"?labels.currentRule:labels.yearEnd} <span>{labels.data}: {new Intl.DateTimeFormat(language,{dateStyle:"medium",timeZone:"UTC"}).format(new Date(data.stateAsOf))}.</span></p>
     </div>
   </div>;
 }

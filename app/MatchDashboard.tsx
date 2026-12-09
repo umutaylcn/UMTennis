@@ -8,9 +8,9 @@ import ShowroomPortrait from "./ShowroomPortrait";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
 import EloArchive from "./EloArchive";
+import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
-type Language = "en" | "tr" | "fr" | "es" | "de" | "it";
 type View = "matches" | "previous" | "model" | "showroom" | "rankings";
 type FormSummary = { matches:number; wins:number; losses:number; form:string; win_rate:number|null; aces:number|null; double_faults:number|null; service_points_won_pct:number|null; return_points_won_pct:number|null; break_points_saved_pct:number|null; };
 type PlayerProfile = { atp_rank:number|null; elo:number; elo_rank:number|null; surface_elo:number; surface_elo_rank:number|null; last_5:FormSummary; last_10:FormSummary; surface_last_10:FormSummary; career:FormSummary; };
@@ -41,8 +41,8 @@ function roundPresentation(round:string){
   return{tier:"standard",label:round};
 }
 
-function MatchStrength({value}:{value:number}){
-  return <div className="match-strength" title={`Match strength: ${value.toFixed(1)} / 5`} aria-label={`Match strength ${value.toFixed(1)} out of 5`}><div aria-hidden="true">{[1,2,3,4,5].map(star=>{
+function MatchStrength({value,language="en"}:{value:number;language?:Language}){
+  return <div className="match-strength" title={`${sectionLabels[language].strength}: ${value.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})} / 5`} aria-label={`${sectionLabels[language].strength}: ${value.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})} / 5`}><div aria-hidden="true">{[1,2,3,4,5].map(star=>{
     const fill=value-star;
     return <span className={fill>=0?"full":fill===-0.5?"half":"empty"} key={star}>★</span>;
   })}</div></div>;
@@ -611,7 +611,7 @@ const PLAYER_MOBILE_PORTRAIT_SCALE:Record<string,"160"|"200">={
   "Jurij Rodionov":"160",
 };
 const text={
-  tr:{matches:"Maçlar",previous:"Geçmiş",previousHeading:"Geçmiş Maçlar",previousIntro:"Maç başlamadan kaydedilen model tahminleri ve gerçek sonuçlar.",ourPick:"Model tahmini",actualResult:"Gerçek sonuç",correct:"Doğru tahmin",wrong:"Yanlış tahmin",noPrevious:"Henüz sonuçlanmış ve arşivlenmiş tahmin yok.",upcoming:"Yaklaşan Maçlar",choose:"Tahmini görmek için bir maç seç.",noUpcoming:"Yaklaşan maç bulunmuyor.",loading:"Maçlar yükleniyor…",failed:"Maçlar yüklenemedi.",back:"Tüm maçlar",prediction:"Kazanma olasılığı",atp:"ATP Sıralaması",elo:"UMTennis Elo",surfaceElo:"Surface Elo",preMatch:"Maç Öncesi İstatistikler",h2h:"Tüm H2H",surfaceH2h:"Surface H2H",last5:"Son 5 Maç",last10:"Son 10 Maç",surface10:"Surface Son 10",career:"Kariyer Ortalamaları",record:"Galibiyet / Mağlubiyet",aces:"Maç başı ace",doubleFaults:"Maç başı double fault",serve:"Service points won",return:"Return points won",bpSaved:"Break points saved",noData:"Yeterli veri yok",modelPick:"MODELİN SEÇİMİ",calculating:"Model hesaplıyor…"},
+  tr:{matches:"Maçlar",previous:"Geçmiş",previousHeading:"Geçmiş Maçlar",previousIntro:"Maç başlamadan kaydedilen model tahminleri ve gerçek sonuçlar.",ourPick:"Model tahmini",actualResult:"Gerçek sonuç",correct:"Doğru tahmin",wrong:"Yanlış tahmin",noPrevious:"Henüz sonuçlanmış ve arşivlenmiş tahmin yok.",upcoming:"Yaklaşan Maçlar",choose:"Tahmini görmek için bir maç seç.",noUpcoming:"Yaklaşan maç bulunmuyor.",loading:"Maçlar yükleniyor…",failed:"Maçlar yüklenemedi.",back:"Tüm maçlar",prediction:"Kazanma olasılığı",atp:"ATP Sıralaması",elo:"UMTennis Elo",surfaceElo:"Elo’su",preMatch:"Maç Öncesi İstatistikler",h2h:"Tüm H2H",surfaceH2h:"kort karşılaşmaları",last5:"Son 5 Maç",last10:"Son 10 Maç",surface10:"Son 10 Maç",career:"Kariyer Ortalamaları",record:"Galibiyet / Mağlubiyet",aces:"Maç başı ace",doubleFaults:"Maç başı çift hata",serve:"Kazanılan servis puanı",return:"Kazanılan karşılama puanı",bpSaved:"Kurtarılan servis kırma puanı",noData:"Yeterli veri yok",modelPick:"MODELİN SEÇİMİ",calculating:"Model hesaplıyor…"},
   en:{matches:"Matches",previous:"Previous",previousHeading:"Previous Matches",previousIntro:"Pre-match model predictions compared with the actual results.",ourPick:"Model prediction",actualResult:"Actual result",correct:"Correct pick",wrong:"Wrong pick",noPrevious:"No completed archived predictions yet.",upcoming:"Upcoming Matches",choose:"Select a match to see the prediction.",noUpcoming:"There are no upcoming matches.",loading:"Loading matches…",failed:"Matches could not be loaded.",back:"All matches",prediction:"Win probability",atp:"ATP Ranking",elo:"UMTennis Elo",surfaceElo:"Surface Elo",preMatch:"Pre-match Statistics",h2h:"All H2H",surfaceH2h:"Surface H2H",last5:"Last 5 Matches",last10:"Last 10 Matches",surface10:"Surface Last 10",career:"Career Averages",record:"Wins / Losses",aces:"Aces per match",doubleFaults:"Double faults per match",serve:"Service points won",return:"Return points won",bpSaved:"Break points saved",noData:"Not enough data",modelPick:"MODEL PICK",calculating:"Running model…"},
   fr:{matches:"Matchs",previous:"Historique",previousHeading:"Matchs précédents",previousIntro:"Les prédictions enregistrées avant le match comparées aux résultats réels.",ourPick:"Prédiction du modèle",actualResult:"Résultat réel",correct:"Prédiction correcte",wrong:"Prédiction incorrecte",noPrevious:"Aucune prédiction terminée et archivée.",upcoming:"Prochains matchs",choose:"Sélectionnez un match pour voir la prédiction.",noUpcoming:"Aucun match à venir.",loading:"Chargement des matchs…",failed:"Impossible de charger les matchs.",back:"Tous les matchs",prediction:"Probabilité de victoire",atp:"Classement ATP",elo:"Elo UMTennis",surfaceElo:"Elo par surface",preMatch:"Statistiques d'avant-match",h2h:"Tous les H2H",surfaceH2h:"H2H sur cette surface",last5:"5 derniers matchs",last10:"10 derniers matchs",surface10:"10 derniers sur la surface",career:"Moyennes en carrière",record:"Victoires / Défaites",aces:"Aces par match",doubleFaults:"Doubles fautes par match",serve:"Points gagnés au service",return:"Points gagnés en retour",bpSaved:"Balles de break sauvées",noData:"Données insuffisantes",modelPick:"CHOIX DU MODÈLE",calculating:"Calcul du modèle…"},
   es:{matches:"Partidos",previous:"Historial",previousHeading:"Partidos anteriores",previousIntro:"Predicciones guardadas antes del partido comparadas con los resultados reales.",ourPick:"Predicción del modelo",actualResult:"Resultado real",correct:"Predicción correcta",wrong:"Predicción incorrecta",noPrevious:"Aún no hay predicciones finalizadas y archivadas.",upcoming:"Próximos partidos",choose:"Selecciona un partido para ver la predicción.",noUpcoming:"No hay próximos partidos.",loading:"Cargando partidos…",failed:"No se pudieron cargar los partidos.",back:"Todos los partidos",prediction:"Probabilidad de victoria",atp:"Ranking ATP",elo:"Elo UMTennis",surfaceElo:"Elo por superficie",preMatch:"Estadísticas previas",h2h:"H2H total",surfaceH2h:"H2H en superficie",last5:"Últimos 5 partidos",last10:"Últimos 10 partidos",surface10:"Últimos 10 en superficie",career:"Promedios de carrera",record:"Victorias / Derrotas",aces:"Aces por partido",doubleFaults:"Dobles faltas por partido",serve:"Puntos ganados al saque",return:"Puntos ganados al resto",bpSaved:"Puntos de break salvados",noData:"Datos insuficientes",modelPick:"ELECCIÓN DEL MODELO",calculating:"Calculando el modelo…"},
@@ -1105,9 +1105,9 @@ export function MatchDashboard(){
     <div className="page-background" aria-hidden="true"/>
     {view==="previous"&&<div className="history-sparks" aria-hidden="true"><div className="history-spark-gutter left">{Array.from({length:6},(_,index)=><i key={index}/>)}</div><div className="history-spark-gutter right">{Array.from({length:6},(_,index)=><i key={index}/>)}</div></div>}
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
-      {selected&&<button className="mobile-back-button" type="button" onClick={closeMatch}>← {isShowroom?demoCopy.back:t.back}</button>}
+      {selected&&<button className="mobile-back-button" type="button" onClick={closeMatch}>← {isShowroom?sectionLabels[language].showroom:t.back}</button>}
       <button className="umt-logo" onClick={()=>navigate("matches")}><span>UM</span>Tennis</button>
-      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"?"Showroom":item==="rankings"?"Rankings":t[item]}</button>)}</nav>
+      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"||item==="rankings"?sectionLabels[language][item]:t[item]}</button>)}</nav>
       <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label="Settings" aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6"/><circle cx="14" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></svg>
       </button>
@@ -1119,7 +1119,7 @@ export function MatchDashboard(){
     </header>
 
     {view==="rankings"?<EloArchive language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
-      {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?"Showroom":t.upcoming}</h1><p>{isShowroom?primeDescription[language]:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
+      {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?sectionLabels[language].showroom:t.upcoming}</h1><p>{isShowroom?primeDescription[language]:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
@@ -1139,23 +1139,23 @@ export function MatchDashboard(){
             <strong className="fixture-probability" style={probabilityTone(match.p1_win_probability)}>{probability(match.p1_win_probability)}</strong>
             <div className="versus">
               <b>VS</b>
-              <MatchStrength value={match.match_strength}/>
-              <div className="mobile-fixture-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
+              <MatchStrength value={match.match_strength} language={isShowroom?language:"en"}/>
+              <div className="mobile-fixture-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{isShowroom?surfaceLabel(match.surface,language):match.surface}</span><span className="fixture-round">{isShowroom?showroomRoundLabel(round.label,language):round.label}</span></div>
             </div>
             <strong className="fixture-probability" style={probabilityTone(match.p2_win_probability)}>{probability(match.p2_win_probability)}</strong>
             <div className="fixture-player right"><small>{era?era.p2_season:match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
           </div>
-          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><span className="fixture-round">{round.label}</span></div>
+          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{isShowroom?surfaceLabel(match.surface,language):match.surface}</span><span className="fixture-round">{isShowroom?showroomRoundLabel(round.label,language):round.label}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
-      <button className="back-button" onClick={closeMatch}>← {isShowroom?demoCopy.back:t.back}</button>
-      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{selected.surface}</span><b>{selected.tournament_name}</b><span>{roundPresentation(selected.round).label} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
+      <button className="back-button" onClick={closeMatch}>← {isShowroom?sectionLabels[language].showroom:t.back}</button>
+      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{surfaceLabel(selected.surface,language)}</span><b>{selected.tournament_name}</b><span>{primeMatch?showroomRoundLabel(roundPresentation(selected.round).label,language):roundPresentation(selected.round).label} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
       {!prediction&&!predictionError?<div className="prediction-loader"><span/>{t.calculating}</div>:predictionError?<div className="prediction-loader error">{t.failed}</div>:prediction&&<>
         <div className="analysis-stage">
           <article className="analysis-player left">
             <h1 className="analysis-player-name">{selected.p1_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p1_win_probability)}</b></div>
           </article>
           <section className="comparison-spine">
@@ -1164,11 +1164,11 @@ export function MatchDashboard(){
             <div className="form-comparisons">
               <FormComparisonRow label={t.last5} left={prediction.p1_profile.last_5} right={prediction.p2_profile.last_5}/>
               <FormComparisonRow label={t.last10} left={prediction.p1_profile.last_10} right={prediction.p2_profile.last_10}/>
-              <FormComparisonRow label={`${selected.surface} · ${t.surface10}`} left={prediction.p1_profile.surface_last_10} right={prediction.p2_profile.surface_last_10}/>
+              <FormComparisonRow label={`${surfaceLabel(selected.surface,language)} · ${t.surface10}`} left={prediction.p1_profile.surface_last_10} right={prediction.p2_profile.surface_last_10}/>
             </div>
             <div className="metric-comparisons h2h-comparisons">
               <ComparisonRow label={primeMatch?`${t.h2h} · ≤${primeMatch.h2h_through_season}`:t.h2h} left={prediction.h2h.p1_wins} right={prediction.h2h.p2_wins}/>
-              <ComparisonRow label={`${selected.surface} ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
+              <ComparisonRow label={`${surfaceLabel(selected.surface,language)} ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
             </div>
             <div className="career-metrics-title">{t.career}</div>
             <div className="metric-comparisons">
@@ -1180,7 +1180,7 @@ export function MatchDashboard(){
           </section>
           <article className="analysis-player right">
             <h1 className="analysis-player-name">{selected.p2_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{selected.surface} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p2_win_probability)}</b></div>
           </article>
         </div>
