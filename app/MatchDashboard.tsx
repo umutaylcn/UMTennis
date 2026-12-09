@@ -305,6 +305,7 @@ const TOP100_PLAYER_CUTOUTS:Record<string,string>={
   "Ethan Quinn":"ethan-quinn",
 };
 const PLAYER_PHOTO_HOME_SIDE:Record<string,"left"|"right">={
+  "Moise Kouame":"right",
   "Remy Bertola":"right",
   "Rémy Bertola":"right",
   "Clement Chidekh":"right",
@@ -495,7 +496,7 @@ const PLAYER_PORTRAIT_SCALE:Record<string,"108"|"109"|"110"|"1143"|"115"|"117"|"
   "Daniel Adolfo Vallejo":"110",
   "Valentin Royer":"200",
   "Marcos Giron":"240",
-  "Martin Landaluce":"150",
+  "Martin Landaluce":"180",
   "Vit Kopriva":"200",
   "Miomir Kecmanovic":"200",
   "Sho Shimabukuro":"220",
@@ -640,7 +641,7 @@ function PlayerPortrait({id,name,side}:{id:number|null;name:string;side:"left"|"
   const top100Slug=portraitValue(TOP100_PLAYER_CUTOUTS,name);
   const nameCutout=portraitValue(PLAYER_NAME_CUTOUTS,name);
   const portraitScale=portraitValue(PLAYER_PORTRAIT_SCALE,name);
-  const boundedPortrait=nameCutout==="225"||nameCutout==="1041"||nameCutout==="175"||name==="Marcos Giron"||normalizedPortraitName(name)==="francisco cerundolo";
+  const boundedPortrait=nameCutout==="225"||nameCutout==="1041"||nameCutout==="175"||name==="Marcos Giron"||["francisco cerundolo","martin landaluce"].includes(normalizedPortraitName(name));
   const mobilePortraitScale=portraitValue(PLAYER_MOBILE_PORTRAIT_SCALE,name);
   const portraitShift=portraitValue(PLAYER_PORTRAIT_SHIFT,name)??0;
   const portraitStyle=portraitShift?({"--portrait-shift":typeof portraitShift==="number"?`${portraitShift}%`:portraitShift} as CSSProperties):undefined;
