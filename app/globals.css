@@ -342,6 +342,16 @@
 
 /* Preserve the Showroom added after the visual baseline. */
 .showroom-cta{margin-top:16px;padding:10px 15px;border:1px solid var(--lime);border-radius:8px;background:var(--glass);color:var(--lime);font-weight:750}
+.tour-preview{max-width:590px;margin:32px auto 48px;padding:0 clamp(14px,3vw,26px);background:rgba(4,13,12,.87);border:1px solid rgba(255,255,255,.16);border-radius:18px;backdrop-filter:blur(16px);box-shadow:0 12px 36px #0004}
+.tour-preview h2{display:flex;align-items:center;justify-content:space-between;margin:0;padding:19px 0;color:var(--lime);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.tour-preview h2 span,.tour-preview small{color:#bac6c2;font-size:11px;font-weight:600;letter-spacing:.06em}
+.tour-preview ul{margin:0;padding:0;list-style:none}
+.tour-preview li{display:grid;grid-template-columns:5em minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px 0;border-top:1px solid #ffffff20;font-size:15px}
+.tour-preview time{font-weight:700;font-variant-numeric:tabular-nums;color:#e3ebe9}
+.tour-preview strong{font-size:1.07em;line-height:1.25}
+.tour-preview small{display:block;margin-top:4px}
+.tour-preview .surface-tag{max-width:9em;text-align:center;white-space:normal}
+@media(max-width:600px){.tour-preview{margin-top:22px}.tour-preview li{font-size:13px;gap:8px;grid-template-columns:4.5em minmax(0,1fr) auto}.tour-preview .surface-tag{font-size:9px;padding:6px 8px;max-width:7em}}
 .wrong-pick-icon{display:inline-block;font-size:17px;font-weight:900;line-height:9px;vertical-align:-2px}
 
 .fixture-column.elo-archive{width:min(900px,calc(100% - 32px));padding-bottom:64px}

@@ -8,6 +8,7 @@ import ShowroomPortrait from "./ShowroomPortrait";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
 import EloArchive from "./EloArchive";
+import { nextTournaments } from "./tournament-calendar";
 import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
@@ -31,6 +32,21 @@ const primeDescription={
   de:"Fiktive Duelle, bewertet von unserem ATP-Modell mit früheren Saisonendwerten oder den neuesten verfügbaren Form- und Elo-Daten.",
   it:"Sfide immaginarie valutate dal nostro modello ATP con forma ed Elo di fine stagione o con gli ultimi dati disponibili.",
 };
+
+function TournamentPreview({nowMs,timezone,language}:{nowMs:number;timezone:string;language:Language}){
+  const events=nextTournaments(nowMs,timezone);
+  if(!events.length)return null;
+  const title={en:"Upcoming tournaments",tr:"Yaklaşan turnuvalar",fr:"Prochains tournois",es:"Próximos torneos",de:"Nächste Turniere",it:"Prossimi tornei"}[language];
+  const date=new Intl.DateTimeFormat(language==="en"?"en-GB":language,{day:"numeric",month:"short",timeZone:"UTC"});
+  return <section className="tour-preview" aria-labelledby="tour-preview-title">
+    <h2 id="tour-preview-title">{title}<span>{events[0].date.slice(0,4)}</span></h2>
+    <ul>{events.map(event=><li key={event.name}>
+      <time dateTime={event.date}>{date.format(new Date(event.date))}</time>
+      <div><strong>{event.name}</strong><small>{event.tier}</small></div>
+      <span className={`surface-tag ${event.surface.toLowerCase()}`}>{surfaceLabel(event.surface,language)}</span>
+    </li>)}</ul>
+  </section>;
+}
 
 function roundPresentation(round:string){
   const normalized=round.trim().toUpperCase();
@@ -1120,6 +1136,7 @@ export function MatchDashboard(){
 
     {view==="rankings"?<EloArchive language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
       {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?sectionLabels[language].showroom:t.upcoming}</h1><p>{isShowroom?primeDescription[language]:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
+      {!isShowroom&&status==="ready"&&!availableMatches.length&&<TournamentPreview nowMs={nowMs} timezone={timezone} language={language}/>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
