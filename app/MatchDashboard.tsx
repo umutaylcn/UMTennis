@@ -7,7 +7,8 @@ import primeShowroom from "./prime-showroom-data.json";
 import ShowroomPortrait from "./ShowroomPortrait";
 import { previousTournamentName } from "./tournament-display";
 import LoadingTennisBall from "./LoadingTennisBall";
-import EloArchive from "./EloArchive";
+import { Icon, Poster, Wordmark, studioCopy } from "./Studio";
+import EloArchive, { Leaders } from "./EloArchive";
 import { nextTournaments } from "./tournament-calendar";
 import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
@@ -39,11 +40,11 @@ function TournamentPreview({nowMs,timezone,language}:{nowMs:number;timezone:stri
   const title={en:"Upcoming tournaments",tr:"Yaklaşan turnuvalar",fr:"Prochains tournois",es:"Próximos torneos",de:"Nächste Turniere",it:"Prossimi tornei"}[language];
   const date=new Intl.DateTimeFormat(language==="en"?"en-GB":language,{day:"numeric",month:"short",timeZone:"UTC"});
   return <section className="tour-preview" aria-labelledby="tour-preview-title">
-    <h2 id="tour-preview-title">{title}<span>{events[0].date.slice(0,4)}</span></h2>
+    <h2 id="tour-preview-title"><Icon name="matches"/>{title}<span>{events[0].date.slice(0,4)}</span></h2>
     <ul>{events.map(event=><li key={event.name}>
-      <time dateTime={event.date}>{date.format(new Date(event.date))}</time>
+      <time dateTime={event.date}>{date.formatToParts(new Date(event.date)).filter(part=>part.type!=="literal").map(part=><span key={part.type} className={part.type}>{part.value}</span>)}</time>
       <div><strong>{event.name}</strong><small>{event.tier}</small></div>
-      <span className={`surface-tag ${event.surface.toLowerCase()}`}>{surfaceLabel(event.surface,language)}</span>
+      <span className={`surface-tag ${event.surface.toLowerCase()}`}><Icon name="court"/>{surfaceLabel(event.surface,language)}</span>
     </li>)}</ul>
   </section>;
 }
@@ -637,15 +638,7 @@ const text={
 
 function probability(value:number){return `${(value*100).toFixed(1)}%`;}
 function probabilityTone(value:number):CSSProperties{
-  const distance=Math.abs(value-.5);
-  const strength=Math.max(0,Math.min(1,(distance-.04)/.36));
-  const neutral=[244,211,94];
-  const target=value>=.5?[117,233,155]:[255,114,109];
-  const rgb=neutral.map((channel,index)=>Math.round(channel+(target[index]-channel)*strength));
-  return{
-    color:`rgb(${rgb.join(",")})`,
-    textShadow:strength>.02?`0 0 ${Math.round(7+strength*11)}px rgba(${target.join(",")},${(.08+strength*.3).toFixed(2)})`:"0 0 10px rgba(244,211,94,.18)",
-  };
+  return {color:value>.5?"var(--accent)":"var(--muted)"};
 }
 
 function PlayerPortrait({id,name,side}:{id:number|null;name:string;side:"left"|"right"}){
@@ -691,6 +684,27 @@ function PlayerPortrait({id,name,side}:{id:number|null;name:string;side:"left"|"
   </div>;
 }
 
+function rankingPortrait(name:string){
+  const current=<PlayerPortrait id={null} name={name} side="right"/>;
+  const historic=SHOWROOM_MATCHES.find(m=>
+    (m.p1_name===name&&m.p1_season<2020)||(m.p2_name===name&&m.p2_season<2020));
+  if(!historic||portraitValue(TOP20_PLAYER_CUTOUTS,name)||portraitValue(PLAYER_NAME_CUTOUTS,name))return current;
+  const season=historic.p1_name===name?historic.p1_season:historic.p2_season;
+  return <ShowroomPortrait name={name} season={season} side="right" matchPortrait={current}/>;
+}
+
+function duelPortraits(match:Match){
+  const scenario=primeMatchesById.get(match.match_id);
+  return (["left","right"] as const).map(side=>{
+    const player=side==="left"?"p1":"p2";
+    const name=match[`${player}_name`];
+    const current=<PlayerPortrait name={name} id={match[`${player}_id`]} side={side}/>;
+    return <span className={`analysis-player ${side}`} key={side}><span className="analysis-photo-zone">
+      {scenario?<ShowroomPortrait name={name} season={scenario[`${player}_season`]} side={side} matchPortrait={current}/>:current}
+    </span></span>;
+  });
+}
+
 function FormDots({form}:{form:string}){return <div className="form-dots">{form?form.split("").map((result,index)=><span className={result==="W"?"win":result==="L"?"loss":"neutral"} key={`${result}-${index}`}>{result}</span>):<em>—</em>}</div>;}
 
 function ComparisonRow({label,left,right,suffix="",lowerIsBetter=false,decimals}:{label:string;left:number|null;right:number|null;suffix?:string;lowerIsBetter?:boolean;decimals?:number}){
@@ -701,7 +715,11 @@ function ComparisonRow({label,left,right,suffix="",lowerIsBetter=false,decimals}
     const leftIsBetter=lowerIsBetter?left<right:left>right;
     return leftIsBetter?["better","worse"]:["worse","better"];
   })();
-  return <div className="comparison-row"><b>{display(left)}</b><div className="metric-label"><i className={tones[0]} aria-hidden="true"/><span>{label}</span><i className={tones[1]} aria-hidden="true"/></div><b>{display(right)}</b></div>;
+  const max=suffix==="%"?100:Math.max(left??0,right??0,1);
+  function number(value:number|null,tone:string){
+    return <b className={tone}>{display(value)}{value!=null&&<span><i style={{width:Math.min(100,value/max*100)+"%"}}/></span>}</b>;
+  }
+  return <div className="comparison-row">{number(left,tones[0])}<div className="metric-label">{label}</div>{number(right,tones[1])}</div>;
 }
 
 function FormComparisonRow({label,left,right}:{label:string;left:FormSummary;right:FormSummary}){
@@ -720,7 +738,7 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
     return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",escape);};
   },[]);
   return <div className={`control-field ${className} ${open?"is-open":""}`} ref={root}>
-    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(current=>!current)}><span className="control-label">{label}</span><b>{selected.label}</b><i aria-hidden="true"/></button>
+    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(current=>!current)}>{className==="language-field"?<Icon name="globe"/>:className==="timezone-field"?<Icon name="clock"/>:null}<span className="control-label">{label}</span><b>{selected.label}</b><i aria-hidden="true"/></button>
     {open&&<div className="custom-options" role="listbox" aria-label={label}>{options.map(option=><button type="button" role="option" aria-selected={option.value===value} className={option.value===value?"selected":""} key={option.value} onClick={()=>{onChange(option.value);setOpen(false);}}><span>{option.label}</span>{option.value===value&&<b>✓</b>}</button>)}</div>}
   </div>;
 }
@@ -782,7 +800,7 @@ function ModelDetails({language}:{language:Language}){
   const mobileYearlyPolyline=yearlyPerformance.map((point,index)=>`${60+index*90},${178-(point.accuracy-65)*28}`).join(" ");
   return <section className="model-page">
     <div className="model-hero">
-      <div className="model-eyebrow"><span/> UMTENNIS PREDICTION ENGINE <span/></div>
+      <div className="model-eyebrow"><Icon name="model"/> UMTennis · Model</div>
       <h1>{m.heroLead}<br/>{language==="tr"?<><em>{m.heroEm}</em>{m.heroTail}</>:<>{m.heroTail}<em>{m.heroEm}</em></>}</h1>
       <p>{m.heroIntro}</p>
       <div className="hero-metrics">
@@ -909,9 +927,9 @@ function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:
     return unique.flatMap((value,index)=>index&&value-unique[index-1]>1?[`gap-${value}`,value]:[value]);
   },[currentPage,pageCount]);
   return <section className="previous-page">
-    <div className="previous-heading"><div><span className="history-dot"/>UMTENNIS TRACK RECORD</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong><b>{accuracy.toFixed(2)}%</b><span>{labels.accuracy}</span></strong>}</div>
+    <div className="previous-heading"><div><Icon name="previous"/>UMTennis</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong><b>{accuracy.toFixed(2)}%</b><span>{labels.accuracy} · {scoredMatches.filter(match=>match.prediction_correct).length} / {scoredMatches.length}</span><i><i style={{width:accuracy+"%"}}/></i></strong>}</div>
     <div className="history-filter-panel">
-      <label className="history-search"><span aria-hidden="true"/><input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder={labels.search} aria-label={labels.search}/>{query&&<button type="button" onClick={()=>{setQuery("");setPage(1);}} aria-label={labels.clear}>×</button>}</label>
+      <label className="history-search"><Icon name="search"/><input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder={labels.search} aria-label={labels.search}/>{query&&<button type="button" onClick={()=>{setQuery("");setPage(1);}} aria-label={labels.clear}>×</button>}</label>
       <div className="history-filter-selects">
         <CustomSelect label={labels.tournament} value={tournament} options={tournamentOptions} onChange={value=>{setTournament(value);setPage(1);}}/>
         <CustomSelect label={labels.round} value={round} options={roundOptions} onChange={value=>{setRound(value);setPage(1);}}/>
@@ -924,24 +942,36 @@ function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:
     {status==="error"&&<div className="message-card match-load-error">{t.failed} <button type="button" onClick={onRetry}>{({tr:"Tekrar dene",en:"Try again",fr:"Réessayer",es:"Reintentar",de:"Erneut versuchen",it:"Riprova"} as const)[language]}</button></div>}
     {status==="ready"&&!matches.length&&<div className="message-card">{t.noPrevious}</div>}
     {status==="ready"&&matches.length>0&&!filteredMatches.length&&<div className="message-card history-empty">{labels.none}</div>}
+    {!!paginatedMatches.length&&<div className="results-key"><span><Icon name="chart"/>{t.ourPick}</span><span>{t.actualResult}</span></div>}
     <div className="previous-list">{paginatedMatches.map(match=>{
       const p1Picked=match.predicted_side?match.predicted_side==="p1":match.p1_win_probability>=match.p2_win_probability;
       const actualSide=match.actual_side??(match.actual_winner===match.p1_name?"p1":match.actual_winner===match.p2_name?"p2":null);
       const isVoid=match.match_status==="defaulted";
       const statusLabel=isVoid?labels.void:match.prediction_correct?t.correct:t.wrong;
       return <article className={`previous-card ${isVoid?"void":match.prediction_correct?"correct":"wrong"}`} key={match.match_id}>
-        <div className="previous-meta"><span>{previousTournamentName(match.tournament_name)}</span><span className="previous-meta-center"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><small title={match.round_verified_after_match?verifiedRoundNote:undefined}>{match.round}{match.round_verified_after_match?"*":""}</small></span><span>{formatStart(match.start_time_utc)}</span></div>
+        <div className="previous-meta">
+          <small>{formatStart(match.start_time_utc)}</small>
+          <b>{previousTournamentName(match.tournament_name)}</b>
+          <span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}
+            <span title={match.round_verified_after_match?verifiedRoundNote:undefined}>{match.round}{match.round_verified_after_match?"*":""}</span>
+          </span>
+        </div>
         <div className="previous-matchup">
-          <div className={!isVoid&&actualSide==="p1"?"actual-winner":""}><b>{match.p1_name}</b><strong>{probability(match.p1_win_probability)}</strong></div>
-          <div className="previous-vs"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{match.surface}</span><b>VS</b><small title={match.round_verified_after_match?verifiedRoundNote:undefined}>{match.round}{match.round_verified_after_match?"*":""}</small></div>
-          <div className={!isVoid&&actualSide==="p2"?"actual-winner":""}><b>{match.p2_name}</b><strong>{probability(match.p2_win_probability)}</strong></div>
+          {(["p1","p2"] as const).map(side=>{
+            const winner=!isVoid&&actualSide===side;
+            const picked=p1Picked===(side==="p1");
+            return <div key={side} className={winner?"actual-winner":""}>
+              <span>{match[`${side}_name`]}</span>
+              <strong className={picked?"picked":""} title={picked?t.ourPick:t.prediction}>{probability(match[`${side}_win_probability`])}</strong>
+              <b>{isVoid||!actualSide?"–":(winner?match.winner_sets:match.loser_sets)??"–"}</b>
+            </div>;
+          })}
         </div>
         <div className="previous-outcome">
-          <div><small>{t.ourPick}</small><b>{p1Picked?match.p1_name:match.p2_name}</b><span>{probability(match.confidence)}</span></div>
-          <i aria-hidden="true">→</i>
-          <div><small>{t.actualResult}</small><b>{actualSide==="p1"?match.p1_name:actualSide==="p2"?match.p2_name:match.actual_winner}</b>{match.match_status==="retirement"&&<span>RET.</span>}{match.match_status==="defaulted"&&<span>DQ</span>}</div>
-          <strong className="result-badge">{isVoid?"—":match.prediction_correct?"✓":<span className="wrong-pick-icon" aria-hidden="true">×</span>} {statusLabel}</strong>
+          <small>{t.actualResult}</small>
+          <b>{match.actual_winner||"—"}</b>
         </div>
+        <strong className="result-badge">{isVoid?"DQ":match.prediction_correct?"✓":"×"} {statusLabel}{match.match_status==="retirement"&&<span> · RET.</span>}</strong>
       </article>;
     })}</div>
     {pageCount>1&&<nav className="history-pagination" aria-label={labels.page}>
@@ -953,6 +983,20 @@ function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:
 }
 
 export function MatchDashboard(){
+  const [theme,setTheme]=useState<"dark"|"light">("dark");
+  useEffect(()=>{
+    try {
+      if(localStorage.getItem("umt-theme")==="light"){
+        const frame=requestAnimationFrame(()=>setTheme("light"));
+        return ()=>cancelAnimationFrame(frame);
+      }
+    } catch { /* Storage is optional in private windows. */ }
+  },[]);
+  function toggleTheme(){
+    const next=theme==="dark"?"light":"dark";
+    setTheme(next);
+    try {localStorage.setItem("umt-theme",next);} catch { /* Keep the session preference. */ }
+  }
   const [language,setLanguage]=useState<Language>("en");
   const [view,setView]=useState<View>("matches");
   const [timezone,setTimezone]=useState("local");
@@ -961,16 +1005,13 @@ export function MatchDashboard(){
   const [nowMs,setNowMs]=useState(()=>Date.now());
   const [precomputedPredictions,setPrecomputedPredictions]=useState<Record<string,Prediction>>({});
   const [previousMatches,setPreviousMatches]=useState<PreviousMatch[]>([]);
-  const [selected,setSelected]=useState<Match|null>(null);
-  const primeMatch=isShowroom&&selected?primeMatchesById.get(selected.match_id):undefined;
-  const [prediction,setPrediction]=useState<Prediction|null>(null);
+  const [selection,setSelection]=useState<number|null>(null);
   const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
   const [loadingElapsed,setLoadingElapsed]=useState(0);
   const [loadAttempt,setLoadAttempt]=useState(0);
   const [previousStatus,setPreviousStatus]=useState<"loading"|"ready"|"error">("loading");
   const [previousAttempt,setPreviousAttempt]=useState(0);
   const previousRequested=useRef(false);
-  const [predictionError,setPredictionError]=useState(false);
   const [upcomingQuery,setUpcomingQuery]=useState("");
   const [upcomingTournament,setUpcomingTournament]=useState("all");
   const [upcomingConfidence,setUpcomingConfidence]=useState<[number,number]>([50,100]);
@@ -1020,6 +1061,10 @@ export function MatchDashboard(){
     it:{search:"Cerca giocatore o torneo",tournament:"TORNEO",allTournaments:"Tutti i tornei",confidence:"AFFIDABILITÀ",shown:"partite mostrate",none:"Nessuna partita in programma corrisponde a questi filtri.",clear:"Azzera filtri"},
   }[language];
   const availableMatches=useMemo(()=>status==="ready"?visibleUpcomingMatches(matches,[],nowMs):[],[matches,status,nowMs]);
+  const primeMatch=isShowroom&&selection!=null?primeMatchesById.get(selection):undefined;
+  const match=view==="matches"&&selection!=null?availableMatches.find(m=>m.match_id===selection):undefined;
+  const selected=primeMatch??match;
+  const prediction=primeMatch??(match?precomputedPredictions[String(match.match_id)]:null);
   const upcomingTournamentOptions=useMemo(()=>[{value:"all",label:upcomingLabels.allTournaments},...Array.from(new Set(availableMatches.map(match=>match.tournament_name))).sort().map(value=>({value,label:value}))],[availableMatches,upcomingLabels.allTournaments]);
   const activeUpcomingTournament=upcomingTournament==="all"||availableMatches.some(match=>match.tournament_name===upcomingTournament)?upcomingTournament:"all";
   const visibleMatches=useMemo(()=>{
@@ -1057,12 +1102,17 @@ export function MatchDashboard(){
   },[]);
 
   useEffect(()=>{
-    const params=new URLSearchParams(window.location.search);
-    const initialView:View|null=params.has("rankings")?"rankings":
-      params.has("showroom")||params.has("time-machine")||params.get("mock")==="rounds"?"showroom":null;
-    if(!initialView)return;
-    const timer=window.setTimeout(()=>setView(initialView),0);
-    return()=>window.clearTimeout(timer);
+    function restorePage(){
+      const params=new URLSearchParams(window.location.search);
+      const next:View=params.has("rankings")?"rankings":params.has("results")?"previous":
+        params.has("model")?"model":params.has("showroom")||params.has("time-machine")||params.get("mock")==="rounds"?"showroom":"matches";
+      setView(next);
+      setSelection(params.has("match")?Number(params.get("match")):null);
+      setMobileSettingsOpen(false);
+    }
+    const timer=window.setTimeout(restorePage,0);
+    window.addEventListener("popstate",restorePage);
+    return()=>{window.clearTimeout(timer);window.removeEventListener("popstate",restorePage);};
   },[]);
 
   useEffect(()=>{
@@ -1112,18 +1162,34 @@ export function MatchDashboard(){
     if(match.schedule_precision==="not_before")return `${labels[language].notBefore} ${formatStart(match.start_time_utc)}`;
     return formatStart(match.start_time_utc);
   }
-  function openMatch(match:Match){setSelected(match);const saved=isShowroom?primeMatchesById.get(match.match_id):precomputedPredictions[String(match.match_id)];setPrediction(saved??null);setPredictionError(!saved);window.scrollTo({top:0,behavior:"smooth"});}
-  function navigate(next:View){setView(next);setSelected(null);setPrediction(null);setPredictionError(false);window.scrollTo({top:0,behavior:"smooth"});}
+  function visit(next:View,match?:Match){
+    const url=new URL(window.location.href);
+    const params=url.searchParams;
+    for(const key of ["rankings","results","showroom","model","match","time-machine","mock"])params.delete(key);
+    if(next!=="matches")params.set(next==="previous"?"results":next,"");
+    if(match)params.set("match",String(match.match_id));
+    if(url.href!==window.location.href)window.history.pushState(null,"",url);
+    setMobileSettingsOpen(false);
+    setView(next);
+    setSelection(match?.match_id??null);
+    window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  function navigate(next:View){visit(next);}
+  function openMatch(match:Match){visit(isShowroom?"showroom":"matches",match);}
   function closeMatch(){navigate(isShowroom?"showroom":"matches");}
   const surfaceClass=view==="model"?"model":view==="previous"?"history":selected?.surface.toLowerCase()??"default";
 
-  return <main className={`site-screen surface-${surfaceClass}`}>
-    <div className="page-background" aria-hidden="true"/>
-    {view==="previous"&&<div className="history-sparks" aria-hidden="true"><div className="history-spark-gutter left">{Array.from({length:6},(_,index)=><i key={index}/>)}</div><div className="history-spark-gutter right">{Array.from({length:6},(_,index)=><i key={index}/>)}</div></div>}
+  const featured=availableMatches.reduce<Match|undefined>((best,match)=>
+    !best||match.match_strength>best.match_strength?match:best,undefined);
+  const offSeason=status==="ready"&&!availableMatches.length;
+  const copy=studioCopy[language];
+  function openScenario(match:PrimeMatch){visit("showroom",match);}
+
+  return <main lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
-      {selected&&<button className="mobile-back-button" type="button" onClick={closeMatch}>← {isShowroom?sectionLabels[language].showroom:t.back}</button>}
-      <button className="umt-logo" onClick={()=>navigate("matches")}><span>UM</span>Tennis</button>
-      <nav>{(["matches","previous","model","showroom","rankings"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}>{item==="model"?"Model":item==="showroom"||item==="rankings"?sectionLabels[language][item]:t[item]}</button>)}</nav>
+      <button className="umt-logo" onClick={()=>navigate("matches")} aria-label="UMTennis"><Wordmark/></button>
+      <nav>{(["matches","previous","showroom","rankings","model"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}><Icon name={item}/>{item==="model"?"Model":item==="previous"?copy[5]:item==="matches"?t.matches:sectionLabels[language][item]}</button>)}</nav>
+      <button className="theme-toggle" onClick={toggleTheme} title={copy[3]} aria-label={copy[3]} aria-pressed={theme==="light"}><Icon name={theme==="dark"?"sun":"moon"}/></button>
       <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label="Settings" aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6"/><circle cx="14" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></svg>
       </button>
@@ -1134,41 +1200,50 @@ export function MatchDashboard(){
       </div>
     </header>
 
-    {view==="rankings"?<EloArchive language={language}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
-      {(isShowroom||status!=="loading")&&<div className="fixture-heading"><div>{!isShowroom&&<span className="live-dot"/>}{isShowroom?demoCopy.badge:"ATP TOUR"}</div><h1>{isShowroom?sectionLabels[language].showroom:t.upcoming}</h1><p>{isShowroom?primeDescription[language]:status==="ready"&&!availableMatches.length?t.noUpcoming:t.choose}</p>{!isShowroom&&status==="ready"&&!availableMatches.length&&<button className="showroom-cta" type="button" onClick={()=>navigate("showroom")}>{demoCopy.cta}</button>}</div>}
-      {!isShowroom&&status==="ready"&&!availableMatches.length&&<TournamentPreview nowMs={nowMs} timezone={timezone} language={language}/>}
+    {view==="rankings"?<EloArchive language={language} portrait={rankingPortrait}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
+      {!isShowroom&&offSeason&&<Poster matches={SHOWROOM_MATCHES} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openScenario}/>}
+      {!isShowroom&&featured&&<Poster matches={[featured]} language={language} caption={formatFixtureStart(featured)} portraits={duelPortraits} onOpen={openMatch}/>}
+      {(isShowroom||status!=="loading")&&<div className="fixture-heading">
+        {isShowroom?<><div className="eyebrow"><Icon name="showroom"/>{demoCopy.badge}</div><h1>{sectionLabels[language].showroom}</h1><p>{primeDescription[language]}</p></>
+        :offSeason?<p className="schedule-note"><Icon name="info"/>{t.noUpcoming}</p>:<h1>{t.upcoming}</h1>}
+      </div>}
+      {!isShowroom&&offSeason&&<div className="tour-grid">
+        <TournamentPreview nowMs={nowMs} timezone={timezone} language={language}/>
+        <Leaders language={language} onOpen={()=>navigate("rankings")}/>
+      </div>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
-        <label className="upcoming-search"><span aria-hidden="true"/><input type="search" value={upcomingQuery} onChange={event=>setUpcomingQuery(event.target.value)} placeholder={upcomingLabels.search} aria-label={upcomingLabels.search}/>{upcomingQuery&&<button type="button" onClick={()=>setUpcomingQuery("")} aria-label={upcomingLabels.clear}>×</button>}</label>
+        <label className="upcoming-search"><Icon name="search"/><input type="search" value={upcomingQuery} onChange={event=>setUpcomingQuery(event.target.value)} placeholder={upcomingLabels.search} aria-label={upcomingLabels.search}/>{upcomingQuery&&<button type="button" onClick={()=>setUpcomingQuery("")} aria-label={upcomingLabels.clear}>×</button>}</label>
         <CustomSelect label={upcomingLabels.tournament} value={activeUpcomingTournament} className="upcoming-tournament-field" options={upcomingTournamentOptions} onChange={setUpcomingTournament}/>
         <ConfidenceRange label={upcomingLabels.confidence} value={upcomingConfidence} onChange={setUpcomingConfidence}/>
         <div className="upcoming-filter-summary"><span><b>{visibleMatches.length}</b> / {availableMatches.length} {upcomingLabels.shown}</span>{upcomingFiltersActive&&<button type="button" onClick={()=>{setUpcomingQuery("");setUpcomingTournament("all");setUpcomingConfidence([50,100]);}}>↺ {upcomingLabels.clear}</button>}</div>
       </div>}
       {!isShowroom&&status==="ready"&&availableMatches.length>0&&!visibleMatches.length&&<div className="message-card upcoming-empty">{upcomingLabels.none}</div>}
       <div className="fixture-list" data-expiry-policy={isShowroom?undefined:"start-plus-3h"}>{(isShowroom?SHOWROOM_MATCHES:visibleMatches).map(match=>{
-        const round=roundPresentation(match.round);
         const era=isShowroom?primeMatchesById.get(match.match_id):undefined;
+        if(era)return <Poster key={match.match_id} compact matches={[era]} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openMatch}/>;
+        const round=roundPresentation(match.round);
         return <button className={`fixture-row round-${round.tier}`} type="button" key={match.match_id} onClick={()=>openMatch(match)}>
-          <div className="fixture-topline"><span>{match.tournament_name}</span><span>{isShowroom?demoCopy.badge:formatFixtureStart(match)}</span></div>
+          <div className="fixture-topline"><span>{match.tournament_name}</span><span>{formatFixtureStart(match)}</span></div>
           <div className="fixture-mainline">
-            <div className="fixture-player"><small>{era?era.p1_season:match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
+            <div className="fixture-player"><span className="fixture-art analysis-player left"><span className="analysis-photo-zone"><PlayerPortrait name={match.p1_name} id={match.p1_id} side="left"/></span></span><small>{match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
             <strong className="fixture-probability" style={probabilityTone(match.p1_win_probability)}>{probability(match.p1_win_probability)}</strong>
             <div className="versus">
               <b>VS</b>
-              <MatchStrength value={match.match_strength} language={isShowroom?language:"en"}/>
-              <div className="mobile-fixture-meta"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{isShowroom?surfaceLabel(match.surface,language):match.surface}</span><span className="fixture-round">{isShowroom?showroomRoundLabel(round.label,language):round.label}</span></div>
+              <MatchStrength value={match.match_strength} language={language}/>
+
             </div>
             <strong className="fixture-probability" style={probabilityTone(match.p2_win_probability)}>{probability(match.p2_win_probability)}</strong>
-            <div className="fixture-player right"><small>{era?era.p2_season:match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
+            <div className="fixture-player right"><span className="fixture-art analysis-player right"><span className="analysis-photo-zone"><PlayerPortrait name={match.p2_name} id={match.p2_id} side="right"/></span></span><small>{match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
           </div>
-          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{isShowroom?surfaceLabel(match.surface,language):match.surface}</span><span className="fixture-round">{isShowroom?showroomRoundLabel(round.label,language):round.label}</span></div>
+          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}</span><span className="fixture-round">{showroomRoundLabel(round.label,language)}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
-      <button className="back-button" onClick={closeMatch}>← {isShowroom?sectionLabels[language].showroom:t.back}</button>
+      <button className="back-button" onClick={closeMatch}><Icon name="left"/> {isShowroom?sectionLabels[language].showroom:t.back}</button>
       <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{surfaceLabel(selected.surface,language)}</span><b>{selected.tournament_name}</b><span>{primeMatch?showroomRoundLabel(roundPresentation(selected.round).label,language):roundPresentation(selected.round).label} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
-      {!prediction&&!predictionError?<div className="prediction-loader"><span/>{t.calculating}</div>:predictionError?<div className="prediction-loader error">{t.failed}</div>:prediction&&<>
+      {!prediction?<div className="message-card">{t.failed}</div>:<>
         <div className="analysis-stage">
           <article className="analysis-player left">
             <h1 className="analysis-player-name">{selected.p1_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
@@ -1176,7 +1251,8 @@ export function MatchDashboard(){
             <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p1_win_probability)}</b></div>
           </article>
           <section className="comparison-spine">
-            <div className="center-pick"><span>VS</span><small>{isShowroom?demoCopy.pick:t.modelPick}</small><b>{prediction.predicted_winner}</b></div>
+            <div className="center-pick" data-favorite={prediction.p1_win_probability>=.5?"left":"right"}><Icon name="chart"/><small>{isShowroom?demoCopy.pick:t.modelPick}</small><b>{prediction.predicted_winner}</b></div>
+            <div className="win-split" aria-label={t.prediction}><i style={{width:prediction.p1_win_probability*100+"%"}}/><i style={{width:prediction.p2_win_probability*100+"%"}}/></div>
             <div className="comparison-heading"><span>{selected.p1_name.split(" ").slice(-1)[0]}</span><h2>{t.preMatch}</h2><span>{selected.p2_name.split(" ").slice(-1)[0]}</span></div>
             <div className="form-comparisons">
               <FormComparisonRow label={t.last5} left={prediction.p1_profile.last_5} right={prediction.p2_profile.last_5}/>
