@@ -1,0 +1,429 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import type { Match } from "./MatchDashboard";
+import {
+  day,
+  emptyFilter,
+  filterMatches,
+  filterOptions,
+  stats,
+  toggleOption,
+  type Filter,
+} from "./filters";
+import { resultSections, sideStats, fullName, type Result } from "./profile";
+import { Favorite, useDesk } from "./desk";
+import { Icon } from "./Studio";
+import { ConfidenceRange } from "./Range";
+
+type Controls = { value: Filter; change: Dispatch<SetStateAction<Filter>> };
+function Choices({
+  title,
+  options,
+  selected,
+  label,
+  choose,
+}: {
+  title: string;
+  options: string[];
+  selected: string[];
+  label: (s: string) => string;
+  choose: (v: string) => void;
+}) {
+  return (
+    <details
+      className="choice"
+      onToggle={(e) => {
+        const el = e.currentTarget;
+        if (el.open)
+          el.parentElement
+            ?.querySelectorAll<HTMLDetailsElement>("details[open]")
+            .forEach((d) => {
+              if (d !== el) d.open = false;
+            });
+      }}
+    >
+      <summary
+        aria-disabled={!options.length && !selected.length}
+        onClick={(e) => {
+          if (!options.length && !selected.length) e.preventDefault();
+        }}
+      >
+        {title}
+        {selected.length > 0 && <b>{selected.length}</b>}
+        <i />
+      </summary>
+      <div>
+        {Array.from(new Set([...options, ...selected])).map((v) => (
+          <button
+            key={v}
+            aria-pressed={selected.includes(v)}
+            onClick={() => choose(v)}
+          >
+            <span>{label(v)}</span>
+            {selected.includes(v) && "✓"}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+export function Filters({
+  items,
+  value: f,
+  change,
+  results = false,
+}: { items: (Match | Result)[]; results?: boolean } & Controls) {
+  const { t, keys } = useDesk(),
+    h = t.history;
+  const holder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function outside(e: Event) {
+      if (
+        e instanceof KeyboardEvent
+          ? e.key !== "Escape"
+          : holder.current?.contains(e.target as Node)
+      )
+        return;
+      holder.current
+        ?.querySelectorAll<HTMLDetailsElement>("details[open]")
+        .forEach((d) => (d.open = false));
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", outside);
+    };
+  }, []);
+  const options = filterOptions(items, f, keys);
+  const patch = (part: Partial<Filter>) => change({ ...f, ...part });
+  const verdict = (v: string) => h[v as "correct" | "wrong" | "void"];
+  const chips: [string, Partial<Filter>][] = [];
+  if (f.query) chips.push([f.query, { query: "" }]);
+  for (const v of f.tournaments)
+    chips.push([v, { tournaments: toggleOption(f.tournaments, v) }]);
+  if (f.surface) chips.push([t.label(f.surface), { surface: "" }]);
+  for (const v of f.rounds)
+    chips.push([t.label(v), { rounds: toggleOption(f.rounds, v) }]);
+  if (f.low !== 50 || f.high !== 100)
+    chips.push([f.low + "–" + f.high + "%", { low: 50, high: 100 }]);
+  if (f.result) chips.push([verdict(f.result), { result: "" }]);
+  if (f.favorites) chips.push([t.favorites, { favorites: false }]);
+  return (
+    <div className="facet-wrap" ref={holder}>
+      <div className="facets">
+        <label>
+          <Icon name="search" />
+          <input
+            type="search"
+            value={f.query}
+            onChange={(e) => patch({ query: e.target.value })}
+            placeholder={h.search}
+            aria-label={h.search}
+          />
+        </label>
+        <Choices
+          title={h.tournament}
+          selected={f.tournaments}
+          options={options.tournaments}
+          label={(v) => v}
+          choose={(v) => patch({ tournaments: toggleOption(f.tournaments, v) })}
+        />
+        <Choices
+          title={t.elo.surface}
+          selected={f.surface ? [f.surface] : []}
+          options={options.surfaces}
+          label={t.label}
+          choose={(v) => patch({ surface: f.surface === v ? "" : v })}
+        />
+        <Choices
+          title={h.round}
+          selected={f.rounds}
+          options={options.rounds}
+          label={t.label}
+          choose={(v) => patch({ rounds: toggleOption(f.rounds, v) })}
+        />
+        <ConfidenceRange
+          label={h.confidence}
+          value={[f.low, f.high]}
+          onChange={([low, high]) => patch({ low, high })}
+        />
+        {results && (
+          <Choices
+            title={h.result}
+            selected={f.result ? [f.result] : []}
+            options={options.results}
+            label={verdict}
+            choose={(v) => patch({ result: f.result === v ? "" : v })}
+          />
+        )}
+        {(keys.length > 0 || f.favorites) && (
+          <button
+            className="only-fav"
+            aria-pressed={f.favorites}
+            title={t.favorites}
+            aria-label={t.favorites}
+            onClick={() => patch({ favorites: !f.favorites })}
+          >
+            <Icon name="star" />
+          </button>
+        )}
+      </div>
+      {!!chips.length && (
+        <div className="chosen">
+          <span>
+            {options.count} / {items.length} {h.shown}
+          </span>
+          {chips.map(([name, part], i) => (
+            <button key={i} onClick={() => patch(part)}>
+              {name} ×
+            </button>
+          ))}
+          <button onClick={() => change(emptyFilter)}>{h.clear}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+export function DayRail({
+  days,
+  active,
+  pick,
+}: {
+  days: string[];
+  active: string;
+  pick: (s: string) => void;
+}) {
+  const { t } = useDesk();
+  return (
+    <div className="dayrail">
+      {["", ...days].map((d) => (
+        <button key={d} onClick={() => pick(d)} aria-pressed={active === d}>
+          {!d ? (
+            t.all
+          ) : d === "tba" ? (
+            t.noTime
+          ) : (
+            <>
+              <b>
+                {t.date(
+                  d,
+                  { weekday: "short", day: undefined, month: undefined },
+                  true,
+                )}
+              </b>
+              {t.date(d, {}, true)}
+            </>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function schedule(matches: Match[], zone: string, selected: string) {
+  const days = [...new Set(matches.map((m) => day(m, zone)))].sort();
+  const active = days.includes(selected) ? selected : "";
+  return {
+    active,
+    days,
+    items: active ? matches.filter((m) => day(m, zone) === active) : matches,
+  };
+}
+export function Track({
+  rows,
+  onOpen,
+}: {
+  rows: Result[];
+  onOpen?: () => void;
+}) {
+  const { t } = useDesk();
+  const s = stats(rows);
+  return (
+    <section className="track">
+      <div className="track-ring">
+        <svg viewBox="0 0 110 110" aria-hidden="true">
+          <circle cx="55" cy="55" r="50" />
+          <circle
+            pathLength="100"
+            cx="55"
+            cy="55"
+            r="50"
+            strokeDasharray={(s.accuracy ?? 0) + " 100"}
+          />
+        </svg>
+        <strong>{t.pct(s.accuracy, 2)}</strong>
+        <small>{t.history.accuracy}</small>
+      </div>
+      <div>
+        <h2>
+          {t.track}
+          {onOpen && (
+            <button onClick={onOpen}>
+              {t.results}
+              <Icon name="right" />
+            </button>
+          )}
+        </h2>
+        <p>
+          {s.correct} / {s.count} {t.lang === "tr" ? "tahmin" : t.picks.toLocaleLowerCase(t.lang)}
+        </p>
+        <div className="distribution">
+          {(["correct", "wrong", "void"] as const).map((v) => (
+            <span key={v} className={v}>
+              <i />
+              {t.history[v]} <b>{s[v]}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ScoreRow({ row }: { row: Result }) {
+  const { t, liked, open } = useDesk(),
+    { players, verdict } = sideStats(row);
+  return (
+    <button
+      className="score-row"
+      data-fav={players.some((p) => liked(fullName(row, p.name)))}
+      onClick={() => open({ kind: "result", row })}
+    >
+      <span className="when">
+        {t.date(row.start_time_utc)}
+        <small>
+          {t.date(row.start_time_utc, {
+            day: undefined,
+            month: undefined,
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </small>
+      </span>
+      <span
+        className="round-tag"
+        title={row.round_verified_after_match ? t.verified : undefined}
+      >
+        {t.label(row.round)}
+        {row.round_verified_after_match && "*"}
+      </span>
+      <span className="pair">
+        {players.map((p) => (
+          <span key={p.side} className={p.won ? "won" : ""}>
+            <strong>
+              {fullName(row, p.name)}{" "}
+              <Favorite name={fullName(row, p.name)} mark />
+            </strong>
+            <b
+              className={p.predicted ? "pick" : ""}
+              title={p.predicted ? t.match.ourPick : t.match.prediction}
+            >
+              {t.pct(p.probability * 100)}
+            </b>
+            <em>{p.sets ?? "–"}</em>
+          </span>
+        ))}
+      </span>
+      <span className={"outcome " + verdict} title={t.history[verdict]}>
+        <i>{verdict === "void" ? "DQ" : verdict === "correct" ? "✓" : "×"}</i>
+        <span>{t.history[verdict]}</span>
+        {row.match_status === "retirement" && <small>RET</small>}
+      </span>
+      <Icon name="right" />
+    </button>
+  );
+}
+
+export function PreviousMatches({
+  matches,
+  status,
+  onRetry,
+  value,
+  change,
+  closed,
+  setClosed,
+}: {
+  closed: string[];
+  setClosed: (v: string[]) => void;
+  matches: Result[];
+  status: "loading" | "ready" | "error";
+  onRetry: () => void;
+} & Controls) {
+  const { t, keys } = useDesk();
+
+  const filtered = useMemo(
+    () => filterMatches(matches, value, keys),
+    [matches, value, keys],
+  );
+  const sections = resultSections(filtered);
+  return (
+    <section className="result-desk">
+      <div className="results-banner">
+        <div>
+          <h1>{t.results}</h1>
+          <p>{t.match.previousIntro}</p>
+        </div>
+        <Track rows={filtered} />
+      </div>
+      <Filters items={matches} value={value} change={change} results />
+      {status === "loading" ? (
+        <p className="message-card">{t.match.loading}</p>
+      ) : status === "error" ? (
+        <button className="message-card" onClick={onRetry}>
+          {t.match.failed} · {t.elo.retry}
+        </button>
+      ) : !sections.length ? (
+        <p className="message-card">
+          {matches.length ? t.history.none : t.match.noPrevious}
+        </p>
+      ) : (
+        <>
+          {filtered.some((r) => r.round_verified_after_match) && (
+            <p className="round-note">* {t.verified}</p>
+          )}
+          {sections.map((g) => (
+            <section className="score-group" key={g.key}>
+              <button
+                className="score-header"
+                aria-expanded={!closed.includes(g.key)}
+                onClick={() => setClosed(toggleOption(closed, g.key))}
+              >
+                <span className={"surface-tag " + g.surface.toLowerCase()}>
+                  <Icon name="court" />
+                  {t.label(g.surface)}
+                </span>
+                <strong>{g.title}</strong>{" "}
+                <small>
+                  {g.year} · {g.data.length}
+                </small>
+                <Icon name="right" />
+              </button>
+              {!closed.includes(g.key) && (
+                <>
+                  <div className="score-columns">
+                    <span />
+                    <span>{t.history.round}</span>
+                    <span>
+                      <b>{t.elo.player}</b>
+                      <b>{t.modelTab}</b>
+                      <b>{t.sets}</b>
+                    </span>
+                    <span>{t.history.result}</span>
+                  </div>
+                  {g.data.map((m) => (
+                    <ScoreRow key={m.match_id} row={m} />
+                  ))}
+                </>
+              )}
+            </section>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}

@@ -71,7 +71,8 @@ test("loads public match data without waiting for the Python API", async () => {
   assert.match(dashboard, /function retryUpcoming\(\)/);
   assert.match(dashboard, /function retryPrevious\(\)/);
   assert.match(dashboard, /onRetry=\{retryPrevious\}/);
-  assert.match(dashboard, /view!=="previous"\|\|previousRequested\.current/);
+  assert.match(dashboard, /if\(previousRequested\.current\)return/);
+  assert.match(dashboard, /<Track rows=\{previousMatches\}/);
   assert.match(dashboard, /XGBoost/);
   assert.match(dashboard, /Logistic Regression/);
   assert.match(dashboard, /Accuracy by year/i);

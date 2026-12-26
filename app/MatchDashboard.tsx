@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { matchesSearch } from "./search";
-import { CAREER_METRICS, formatMatchStat } from "./match-stat-display";
+import {useSwipe} from "./swipe";
+import {ComparisonRow} from "./ComparisonRow";
+import {DayRail,Filters,PreviousMatches,Track,schedule} from "./Board";
+import {DeskContext,Favorite,Bookmark,useLibrary,useStored} from "./desk";
+import {Overlay} from "./Panels";
+import {emptyFilter,filterMatches,identity} from "./filters";
+import {dictionary} from "./labels";
+import {snapshot,upcoming,previous} from "./feeds";
+import { CAREER_METRICS } from "./match-stat-display";
 import primeShowroom from "./prime-showroom-data.json";
 import ShowroomPortrait from "./ShowroomPortrait";
-import { previousTournamentName } from "./tournament-display";
+
 import LoadingTennisBall from "./LoadingTennisBall";
 import { Icon, Poster, Wordmark, studioCopy } from "./Studio";
 import EloArchive, { Leaders } from "./EloArchive";
@@ -16,10 +23,10 @@ import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 type View = "matches" | "previous" | "model" | "showroom" | "rankings";
 type FormSummary = { matches:number; wins:number; losses:number; form:string; win_rate:number|null; aces:number|null; double_faults:number|null; service_points_won_pct:number|null; return_points_won_pct:number|null; break_points_saved_pct:number|null; };
 type PlayerProfile = { atp_rank:number|null; elo:number; elo_rank:number|null; surface_elo:number; surface_elo_rank:number|null; last_5:FormSummary; last_10:FormSummary; surface_last_10:FormSummary; career:FormSummary; };
-type Match = { match_id:number; start_time_utc:string; schedule_precision?:"time"|"not_before"|"date_only"|"tba"; tournament_name:string; surface:string; round:string; p1_name:string; p2_name:string; p1_id:number|null; p2_id:number|null; p1_rank:number|null; p2_rank:number|null; p1_elo_rank:number|null; p2_elo_rank:number|null; match_strength:number; p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; };
+export type Match = { match_id:number; start_time_utc:string; schedule_precision?:"time"|"not_before"|"date_only"|"tba"; tournament_name:string; surface:string; round:string; p1_name:string; p2_name:string; p1_id:number|null; p2_id:number|null; p1_rank:number|null; p2_rank:number|null; p1_elo_rank:number|null; p2_elo_rank:number|null; match_strength:number; p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; };
 type HeadToHead = { matches:number; p1_wins:number; p2_wins:number; surface_matches:number; p1_surface_wins:number; p2_surface_wins:number; };
-type Prediction = Match & { p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; h2h:HeadToHead; state_as_of_utc:string; p1_profile:PlayerProfile; p2_profile:PlayerProfile; };
-type PreviousMatch = { match_id:number; start_time_utc:string; tournament_name:string; surface:string; round:string; round_at_prediction?:string; round_verified_after_match?:boolean; p1_name:string; p2_name:string; p1_win_probability:number; p2_win_probability:number; predicted_side?:"p1"|"p2"; predicted_winner:string; confidence:number; actual_side?:"p1"|"p2"; actual_winner:string; actual_loser:string; match_status:string; prediction_correct:boolean|null; winner_sets?:number; loser_sets?:number; };
+export type Prediction = Match & { p1_win_probability:number; p2_win_probability:number; predicted_winner:string; confidence:number; confidence_label:string; h2h:HeadToHead; state_as_of_utc:string; p1_profile:PlayerProfile; p2_profile:PlayerProfile; };
+import type {Result as PreviousMatch} from "./profile";
 
 // Real model predictions for hypothetical fixtures, separate from the live feed.
 type PrimeMatch = Prediction & {p1_season:number; p2_season:number; h2h_through_season:number};
@@ -36,12 +43,18 @@ const primeDescription={
 
 function TournamentPreview({nowMs,timezone,language}:{nowMs:number;timezone:string;language:Language}){
   const events=nextTournaments(nowMs,timezone);
+  const words=dictionary(language,timezone);
   if(!events.length)return null;
   const title={en:"Upcoming tournaments",tr:"Yaklaşan turnuvalar",fr:"Prochains tournois",es:"Próximos torneos",de:"Nächste Turniere",it:"Prossimi tornei"}[language];
   const date=new Intl.DateTimeFormat(language==="en"?"en-GB":language,{day:"numeric",month:"short",timeZone:"UTC"});
   return <section className="tour-preview" aria-labelledby="tour-preview-title">
     <h2 id="tour-preview-title"><Icon name="matches"/>{title}<span>{events[0].date.slice(0,4)}</span></h2>
-    <ul>{events.map(event=><li key={event.name}>
+    <div className="tour-next" data-court={events[0].surface}>
+      <span>{words.next} &nbsp; / &nbsp; {events[0].tier}</span>
+      <strong lang="en">{events[0].name}</strong>
+      <p><Icon name="matches"/>{words.date(events[0].date,{year:"numeric"},true)} <Icon name="court"/>{words.label(events[0].surface)}</p>
+    </div>
+    <ul>{events.slice(1).map(event=><li key={event.name}>
       <time dateTime={event.date}>{date.formatToParts(new Date(event.date)).filter(part=>part.type!=="literal").map(part=><span key={part.type} className={part.type}>{part.value}</span>)}</time>
       <div><strong>{event.name}</strong><small>{event.tier}</small></div>
       <span className={`surface-tag ${event.surface.toLowerCase()}`}><Icon name="court"/>{surfaceLabel(event.surface,language)}</span>
@@ -627,16 +640,7 @@ const PLAYER_MOBILE_PORTRAIT_SCALE:Record<string,"160"|"200">={
   "Rafael Jodar":"200",
   "Jurij Rodionov":"160",
 };
-const text={
-  tr:{matches:"Maçlar",previous:"Geçmiş",previousHeading:"Geçmiş Maçlar",previousIntro:"Maç başlamadan kaydedilen model tahminleri ve gerçek sonuçlar.",ourPick:"Model tahmini",actualResult:"Gerçek sonuç",correct:"Doğru tahmin",wrong:"Yanlış tahmin",noPrevious:"Henüz sonuçlanmış ve arşivlenmiş tahmin yok.",upcoming:"Yaklaşan Maçlar",choose:"Tahmini görmek için bir maç seç.",noUpcoming:"Yaklaşan maç bulunmuyor.",loading:"Maçlar yükleniyor…",failed:"Maçlar yüklenemedi.",back:"Tüm maçlar",prediction:"Kazanma olasılığı",atp:"ATP Sıralaması",elo:"UMTennis Elo",surfaceElo:"Elo’su",preMatch:"Maç Öncesi İstatistikler",h2h:"Tüm H2H",surfaceH2h:"kort karşılaşmaları",last5:"Son 5 Maç",last10:"Son 10 Maç",surface10:"Son 10 Maç",career:"Kariyer Ortalamaları",record:"Galibiyet / Mağlubiyet",aces:"Maç başı ace",doubleFaults:"Maç başı çift hata",serve:"Kazanılan servis puanı",return:"Kazanılan karşılama puanı",bpSaved:"Kurtarılan servis kırma puanı",noData:"Yeterli veri yok",modelPick:"MODELİN SEÇİMİ",calculating:"Model hesaplıyor…"},
-  en:{matches:"Matches",previous:"Previous",previousHeading:"Previous Matches",previousIntro:"Pre-match model predictions compared with the actual results.",ourPick:"Model prediction",actualResult:"Actual result",correct:"Correct pick",wrong:"Wrong pick",noPrevious:"No completed archived predictions yet.",upcoming:"Upcoming Matches",choose:"Select a match to see the prediction.",noUpcoming:"There are no upcoming matches.",loading:"Loading matches…",failed:"Matches could not be loaded.",back:"All matches",prediction:"Win probability",atp:"ATP Ranking",elo:"UMTennis Elo",surfaceElo:"Surface Elo",preMatch:"Pre-match Statistics",h2h:"All H2H",surfaceH2h:"Surface H2H",last5:"Last 5 Matches",last10:"Last 10 Matches",surface10:"Surface Last 10",career:"Career Averages",record:"Wins / Losses",aces:"Aces per match",doubleFaults:"Double faults per match",serve:"Service points won",return:"Return points won",bpSaved:"Break points saved",noData:"Not enough data",modelPick:"MODEL PICK",calculating:"Running model…"},
-  fr:{matches:"Matchs",previous:"Historique",previousHeading:"Matchs précédents",previousIntro:"Les prédictions enregistrées avant le match comparées aux résultats réels.",ourPick:"Prédiction du modèle",actualResult:"Résultat réel",correct:"Prédiction correcte",wrong:"Prédiction incorrecte",noPrevious:"Aucune prédiction terminée et archivée.",upcoming:"Prochains matchs",choose:"Sélectionnez un match pour voir la prédiction.",noUpcoming:"Aucun match à venir.",loading:"Chargement des matchs…",failed:"Impossible de charger les matchs.",back:"Tous les matchs",prediction:"Probabilité de victoire",atp:"Classement ATP",elo:"Elo UMTennis",surfaceElo:"Elo par surface",preMatch:"Statistiques d'avant-match",h2h:"Tous les H2H",surfaceH2h:"H2H sur cette surface",last5:"5 derniers matchs",last10:"10 derniers matchs",surface10:"10 derniers sur la surface",career:"Moyennes en carrière",record:"Victoires / Défaites",aces:"Aces par match",doubleFaults:"Doubles fautes par match",serve:"Points gagnés au service",return:"Points gagnés en retour",bpSaved:"Balles de break sauvées",noData:"Données insuffisantes",modelPick:"CHOIX DU MODÈLE",calculating:"Calcul du modèle…"},
-  es:{matches:"Partidos",previous:"Historial",previousHeading:"Partidos anteriores",previousIntro:"Predicciones guardadas antes del partido comparadas con los resultados reales.",ourPick:"Predicción del modelo",actualResult:"Resultado real",correct:"Predicción correcta",wrong:"Predicción incorrecta",noPrevious:"Aún no hay predicciones finalizadas y archivadas.",upcoming:"Próximos partidos",choose:"Selecciona un partido para ver la predicción.",noUpcoming:"No hay próximos partidos.",loading:"Cargando partidos…",failed:"No se pudieron cargar los partidos.",back:"Todos los partidos",prediction:"Probabilidad de victoria",atp:"Ranking ATP",elo:"Elo UMTennis",surfaceElo:"Elo por superficie",preMatch:"Estadísticas previas",h2h:"H2H total",surfaceH2h:"H2H en superficie",last5:"Últimos 5 partidos",last10:"Últimos 10 partidos",surface10:"Últimos 10 en superficie",career:"Promedios de carrera",record:"Victorias / Derrotas",aces:"Aces por partido",doubleFaults:"Dobles faltas por partido",serve:"Puntos ganados al saque",return:"Puntos ganados al resto",bpSaved:"Puntos de break salvados",noData:"Datos insuficientes",modelPick:"ELECCIÓN DEL MODELO",calculating:"Calculando el modelo…"},
-  de:{matches:"Matches",previous:"Verlauf",previousHeading:"Vergangene Matches",previousIntro:"Vor dem Match gespeicherte Prognosen im Vergleich zu den tatsächlichen Ergebnissen.",ourPick:"Modellprognose",actualResult:"Tatsächliches Ergebnis",correct:"Richtige Prognose",wrong:"Falsche Prognose",noPrevious:"Noch keine abgeschlossenen und archivierten Prognosen.",upcoming:"Bevorstehende Matches",choose:"Wähle ein Match, um die Prognose zu sehen.",noUpcoming:"Keine bevorstehenden Matches.",loading:"Matches werden geladen…",failed:"Matches konnten nicht geladen werden.",back:"Alle Matches",prediction:"Siegwahrscheinlichkeit",atp:"ATP-Rangliste",elo:"UMTennis Elo",surfaceElo:"Belag-Elo",preMatch:"Statistiken vor dem Match",h2h:"Gesamtes H2H",surfaceH2h:"Belag-H2H",last5:"Letzte 5 Matches",last10:"Letzte 10 Matches",surface10:"Letzte 10 auf Belag",career:"Karrieredurchschnitt",record:"Siege / Niederlagen",aces:"Asse pro Match",doubleFaults:"Doppelfehler pro Match",serve:"Gewonnene Aufschlagpunkte",return:"Gewonnene Returnpunkte",bpSaved:"Abgewehrte Breakbälle",noData:"Nicht genügend Daten",modelPick:"MODELLAUSWAHL",calculating:"Modell wird berechnet…"},
-  it:{matches:"Partite",previous:"Storico",previousHeading:"Partite precedenti",previousIntro:"Pronostici salvati prima della partita confrontati con i risultati reali.",ourPick:"Pronostico del modello",actualResult:"Risultato reale",correct:"Pronostico corretto",wrong:"Pronostico errato",noPrevious:"Non ci sono ancora pronostici conclusi e archiviati.",upcoming:"Prossime partite",choose:"Seleziona una partita per vedere il pronostico.",noUpcoming:"Non ci sono partite in programma.",loading:"Caricamento partite…",failed:"Impossibile caricare le partite.",back:"Tutte le partite",prediction:"Probabilità di vittoria",atp:"Classifica ATP",elo:"Elo UMTennis",surfaceElo:"Elo per superficie",preMatch:"Statistiche pre-partita",h2h:"H2H totale",surfaceH2h:"H2H sulla superficie",last5:"Ultime 5 partite",last10:"Ultime 10 partite",surface10:"Ultime 10 sulla superficie",career:"Medie in carriera",record:"Vittorie / Sconfitte",aces:"Ace per partita",doubleFaults:"Doppi falli per partita",serve:"Punti vinti al servizio",return:"Punti vinti in risposta",bpSaved:"Palle break salvate",noData:"Dati insufficienti",modelPick:"SCELTA DEL MODELLO",calculating:"Calcolo del modello…"},
-};
 
-function probability(value:number){return `${(value*100).toFixed(1)}%`;}
 function probabilityTone(value:number):CSSProperties{
   return {color:value>.5?"var(--accent)":"var(--muted)"};
 }
@@ -707,21 +711,6 @@ function duelPortraits(match:Match){
 
 function FormDots({form}:{form:string}){return <div className="form-dots">{form?form.split("").map((result,index)=><span className={result==="W"?"win":result==="L"?"loss":"neutral"} key={`${result}-${index}`}>{result}</span>):<em>—</em>}</div>;}
 
-function ComparisonRow({label,left,right,suffix="",lowerIsBetter=false,decimals}:{label:string;left:number|null;right:number|null;suffix?:string;lowerIsBetter?:boolean;decimals?:number}){
-  const display=(value:number|null)=>formatMatchStat(value,suffix,decimals);
-  const tones=(()=>{
-    if(left==null||right==null)return ["missing","missing"];
-    if(left===right)return ["even","even"];
-    const leftIsBetter=lowerIsBetter?left<right:left>right;
-    return leftIsBetter?["better","worse"]:["worse","better"];
-  })();
-  const max=suffix==="%"?100:Math.max(left??0,right??0,1);
-  function number(value:number|null,tone:string){
-    return <b className={tone}>{display(value)}{value!=null&&<span><i style={{width:Math.min(100,value/max*100)+"%"}}/></span>}</b>;
-  }
-  return <div className="comparison-row">{number(left,tones[0])}<div className="metric-label">{label}</div>{number(right,tones[1])}</div>;
-}
-
 function FormComparisonRow({label,left,right}:{label:string;left:FormSummary;right:FormSummary}){
   return <div className="form-comparison-row"><div><FormDots form={left.form}/><small>{left.wins}–{left.losses}</small></div><span>{label}</span><div><FormDots form={right.form}/><small>{right.wins}–{right.losses}</small></div></div>;
 }
@@ -743,37 +732,9 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
   </div>;
 }
 
-function ConfidenceRange({label,value,onChange}:{label:string;value:[number,number];onChange:(value:[number,number])=>void}){
-  const [open,setOpen]=useState(false);
-  const root=useRef<HTMLDivElement>(null);
-  const popoverRoot=useRef<HTMLDivElement>(null);
-  const [minimum,maximum]=value;
-  const start=(minimum-50)*2;
-  const end=(maximum-50)*2;
-  useEffect(()=>{
-    function close(event:PointerEvent){if(root.current&&!root.current.contains(event.target as Node)&&!popoverRoot.current?.contains(event.target as Node))setOpen(false);}
-    function escape(event:KeyboardEvent){if(event.key==="Escape")setOpen(false);}
-    document.addEventListener("pointerdown",close);document.addEventListener("keydown",escape);
-    return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",escape);};
-  },[]);
-  const popover=<div className="confidence-range-popover" role="dialog" aria-label={label} ref={popoverRoot}>
-    <div className="confidence-range-values"><b>{minimum}%</b><span>—</span><b>{maximum}%</b></div>
-    <div className="confidence-range-slider" style={{"--range-start":`${start}%`,"--range-end":`${end}%`} as CSSProperties}>
-      <span className="confidence-range-track" aria-hidden="true"/>
-      <input type="range" min="50" max="100" step="1" value={minimum} aria-label={`${label} minimum`} onChange={event=>onChange([Math.min(Number(event.target.value),maximum),maximum])}/>
-      <input type="range" min="50" max="100" step="1" value={maximum} aria-label={`${label} maximum`} onChange={event=>onChange([minimum,Math.max(Number(event.target.value),minimum)])}/>
-    </div>
-    <div className="confidence-range-limits"><span>50%</span><span>100%</span></div>
-  </div>;
-  return <div className={`control-field confidence-range-field ${open?"is-open":""}`} ref={root}>
-    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(current=>!current)}><span className="control-label">{label}</span><b>{minimum}%–{maximum}%</b><i aria-hidden="true"/></button>
-    {open&&popover}
-  </div>;
-}
-
 function ModelDetails({language}:{language:Language}){
   const m={
-    tr:{featureGeneral:"Genel Elo farkı",featureSurface:"Surface Elo farkı",featurePoints:"ATP ranking points farkı",featureRank:"ATP sıralama farkı",featureTournament:"Turnuva içi game performansı",heroLead:"Geçmişten öğrenir.",heroEm:"Maçtan önce",heroTail:" tahmin eder.",heroIntro:"ATP maç geçmişini, oyuncu güçlerini ve maç öncesinde bilinen koşulları birleştiren leakage-free bir machine learning modeli.",matches:"maç",rankingQuality:"Tahmin ayırt etme gücü",probabilityQuality:"Probability kalitesi",architecture:"MODEL YAPISI",perspectives:"İki farklı bakış, tek probability",xgb:"Feature'lar arasındaki karmaşık ilişkileri ve eşikleri yakalar.",logistic:"Daha stabil, sade ve iyi calibrated probability üretir.",final:"İki modelin ağırlıklı ortalaması. Her oyuncu için toplam %100.",neverFuture:"Model geleceği asla görmez",raw:"HAM ATP MAÇI",clean:"TEMİZ MAÇ",invalid:"Geçersiz sonuçlar çıkarıldı",untouched:"DOKUNULMAMIŞ TEST",leakage:"Her feature yalnızca maçtan önceki bilgilerle hesaplanır.",leakageDetail:"Bir maçın sonucu; aynı maçın Elo, form, H2H veya turnuva içi performance feature'ına hiçbir zaman sızmaz.",charts:"PERFORMANCE GRAFİKLERİ",consistent:"Model zaman içinde ne kadar tutarlı?",yearly:"YILLIK FINAL TEST",accuracyYear:"Yıllara göre accuracy",partial:"* 2026 değeri mevcut partial season backtest'idir.",drives:"Tahmini en çok ne etkiliyor?",importanceNote:"Değerler XGBoost feature importance değerleridir; tek başına kazanma ihtimaline eşit değildir.",confidenceAnalysis:"CONFIDENCE ANALİZİ",confidenceTitle:"Confidence yükseldikçe isabet artıyor",minimum:"Minimum confidence",accuracy:"Accuracy",coverage:"Coverage",calibration:"Modelin söylediği probability ile gerçek sonuç oranı birbirine çok yakın.",guarantee:"Tahmin, garanti değildir.",disclaimer:" UMTennis olasılık üretir; sakatlık, son dakika çekilmesi ve maç sırasında oluşan koşulları bilemez."},
+    tr:{featureGeneral:"Genel Elo farkı",featureSurface:"Zemin Elo farkı",featurePoints:"ATP puanı farkı",featureRank:"ATP sıralama farkı",featureTournament:"Turnuvadaki oyun performansı",heroLead:"Geçmişten öğrenir.",heroEm:"Maçtan önce",heroTail:" tahmin eder.",heroIntro:"ATP maç geçmişini, oyuncu güçlerini ve maç öncesinde bilinen koşulları birleştiren bir makine öğrenmesi modeli.",matches:"maç",rankingQuality:"Tahmin ayırt etme gücü",probabilityQuality:"Olasılık kalitesi",architecture:"MODEL YAPISI",perspectives:"İki model, tek olasılık",xgb:"Veriler arasındaki karmaşık ilişkileri ve eşikleri yakalar.",logistic:"Daha istikrarlı bir olasılık tahmini üretir.",final:"İki modelin ağırlıklı ortalaması. Her oyuncu için toplam %100.",neverFuture:"Model geleceği asla görmez",raw:"HAM ATP MAÇI",clean:"TEMİZ MAÇ",invalid:"Geçersiz sonuçlar çıkarıldı",untouched:"DOKUNULMAMIŞ TEST",leakage:"Her özellik yalnızca maçtan önceki bilgilerle hesaplanır.",leakageDetail:"Bir maçın sonucu; aynı maçın Elo, form, H2H veya turnuva içi performansına hiçbir zaman sızmaz.",charts:"PERFORMANCE GRAFİKLERİ",consistent:"Model zaman içinde ne kadar tutarlı?",yearly:"YILLIK FINAL TEST",accuracyYear:"Yıllara göre isabet",partial:"* 2026 verisi sezonun şu ana kadar tamamlanan bölümünü kapsar.",drives:"Tahmini en çok ne etkiliyor?",importanceNote:"Çubuklar her özelliğin XGBoost tahminlerine göreli katkısını gösterir.",confidenceAnalysis:"GÜVEN ANALİZİ",confidenceTitle:"Güven eşiği yükseldikçe isabet artıyor",minimum:"Güven eşiği",accuracy:"İsabet",coverage:"Kapsama",calibration:"Modelin verdiği olasılık ile gerçek sonuç oranı birbirine çok yakın.",guarantee:"Tahmin, garanti değildir.",disclaimer:" UMTennis olasılık üretir; sakatlık, son dakika çekilmesi ve maç sırasında oluşan koşulları bilemez."},
     en:{featureGeneral:"General Elo difference",featureSurface:"Surface Elo difference",featurePoints:"ATP ranking points difference",featureRank:"ATP ranking difference",featureTournament:"In-tournament game performance",heroLead:"Built on history.",heroEm:"before the match.",heroTail:"Ready ",heroIntro:"A leakage-free machine learning model combining ATP match history, player strength and everything known before the first serve.",matches:"matches",rankingQuality:"Ranking quality",probabilityQuality:"Probability quality",architecture:"MODEL ARCHITECTURE",perspectives:"Two perspectives, one probability",xgb:"Captures complex relationships and thresholds between features.",logistic:"Adds stable, interpretable and well-calibrated probabilities.",final:"Weighted average of both models. Always totals 100% across both players.",neverFuture:"The model never sees the future",raw:"RAW ATP MATCHES",clean:"CLEAN MATCHES",invalid:"Invalid results removed",untouched:"UNTOUCHED TEST",leakage:"Every feature is calculated only from information available before that match.",leakageDetail:"A result never leaks into that match's Elo, form, H2H or in-tournament performance features.",charts:"PERFORMANCE CHARTS",consistent:"How consistent is the model over time?",yearly:"YEARLY FINAL TEST",accuracyYear:"Accuracy by year",partial:"* 2026 uses the currently available partial-season backtest.",drives:"What drives the prediction?",importanceNote:"Values show XGBoost feature importance and are not win probabilities on their own.",confidenceAnalysis:"CONFIDENCE ANALYSIS",confidenceTitle:"Higher confidence, higher accuracy",minimum:"Minimum confidence",accuracy:"Accuracy",coverage:"Coverage",calibration:"Predicted probabilities closely match observed win rates.",guarantee:"A prediction is not a guarantee.",disclaimer:" UMTennis estimates probability; it cannot know injuries, late withdrawals or conditions that emerge during a match."},
     fr:{featureGeneral:"Écart Elo général",featureSurface:"Écart Elo par surface",featurePoints:"Écart de points ATP",featureRank:"Écart au classement ATP",featureTournament:"Performance dans le tournoi",heroLead:"Construit sur l'historique.",heroEm:"avant le match.",heroTail:"Prêt ",heroIntro:"Un modèle de machine learning sans fuite de données combinant l'historique ATP, la force des joueurs et les informations connues avant le premier service.",matches:"matchs",rankingQuality:"Pouvoir de classement",probabilityQuality:"Qualité des probabilités",architecture:"ARCHITECTURE DU MODÈLE",perspectives:"Deux perspectives, une probabilité",xgb:"Détecte les relations complexes et les seuils entre les variables.",logistic:"Ajoute des probabilités stables, interprétables et bien calibrées.",final:"Moyenne pondérée des deux modèles. Le total est toujours de 100 %.",neverFuture:"Le modèle ne voit jamais le futur",raw:"MATCHS ATP BRUTS",clean:"MATCHS NETTOYÉS",invalid:"Résultats invalides supprimés",untouched:"TEST INTACT",leakage:"Chaque variable utilise uniquement les informations disponibles avant le match.",leakageDetail:"Le résultat d'un match ne fuite jamais dans son Elo, sa forme, son H2H ou ses performances dans le tournoi.",charts:"GRAPHIQUES DE PERFORMANCE",consistent:"Le modèle reste-t-il constant dans le temps ?",yearly:"TEST FINAL ANNUEL",accuracyYear:"Précision par année",partial:"* La valeur 2026 utilise le backtest partiel disponible.",drives:"Qu'est-ce qui influence la prédiction ?",importanceNote:"Ces valeurs indiquent l'importance des variables XGBoost et ne sont pas des probabilités de victoire.",confidenceAnalysis:"ANALYSE DE CONFIANCE",confidenceTitle:"Plus de confiance, plus de précision",minimum:"Confiance minimale",accuracy:"Précision",coverage:"Couverture",calibration:"Les probabilités prédites correspondent étroitement aux taux de victoire observés.",guarantee:"Une prédiction n'est pas une garantie.",disclaimer:" UMTennis estime une probabilité ; il ne peut pas connaître les blessures, forfaits tardifs ou conditions apparues pendant le match."},
     es:{featureGeneral:"Diferencia de Elo general",featureSurface:"Diferencia de Elo por superficie",featurePoints:"Diferencia de puntos ATP",featureRank:"Diferencia de ranking ATP",featureTournament:"Rendimiento en el torneo",heroLead:"Construido con el historial.",heroEm:"antes del partido.",heroTail:"Listo ",heroIntro:"Un modelo de machine learning sin data leakage que combina el historial ATP, la fuerza de los jugadores y lo conocido antes del primer saque.",matches:"partidos",rankingQuality:"Calidad de clasificación",probabilityQuality:"Calidad de probabilidad",architecture:"ARQUITECTURA DEL MODELO",perspectives:"Dos perspectivas, una probabilidad",xgb:"Captura relaciones complejas y umbrales entre variables.",logistic:"Aporta probabilidades estables, interpretables y bien calibradas.",final:"Promedio ponderado de ambos modelos. Siempre suma 100 % entre los jugadores.",neverFuture:"El modelo nunca ve el futuro",raw:"PARTIDOS ATP CRUDOS",clean:"PARTIDOS LIMPIOS",invalid:"Resultados inválidos eliminados",untouched:"TEST SIN TOCAR",leakage:"Cada variable se calcula solo con información disponible antes del partido.",leakageDetail:"El resultado nunca se filtra en el Elo, la forma, el H2H o el rendimiento del mismo partido.",charts:"GRÁFICOS DE RENDIMIENTO",consistent:"¿Qué tan consistente es el modelo con el tiempo?",yearly:"TEST FINAL ANUAL",accuracyYear:"Precisión por año",partial:"* El valor de 2026 usa el backtest parcial disponible.",drives:"¿Qué impulsa la predicción?",importanceNote:"Los valores muestran la importancia de variables en XGBoost y no equivalen a probabilidades de victoria.",confidenceAnalysis:"ANÁLISIS DE CONFIANZA",confidenceTitle:"Más confianza, mayor precisión",minimum:"Confianza mínima",accuracy:"Precisión",coverage:"Cobertura",calibration:"Las probabilidades predichas se acercan a las tasas de victoria observadas.",guarantee:"Una predicción no es una garantía.",disclaimer:" UMTennis estima probabilidades; no puede conocer lesiones, retiros de última hora o condiciones surgidas durante el partido."},
@@ -787,6 +748,8 @@ function ModelDetails({language}:{language:Language}){
     {name:m.featureRank,value:12,weight:"2.6%"},
     {name:m.featureTournament,value:7,weight:"1.5%"},
   ];
+  const [threshold,setThreshold]=useState(1);
+  const words=dictionary(language,"local");
   const confidence=[
     {label:"≥ 60%",accuracy:"71.9%",coverage:"67.8%"},
     {label:"≥ 70%",accuracy:"78.0%",coverage:"39.7%"},
@@ -800,13 +763,13 @@ function ModelDetails({language}:{language:Language}){
   const mobileYearlyPolyline=yearlyPerformance.map((point,index)=>`${60+index*90},${178-(point.accuracy-65)*28}`).join(" ");
   return <section className="model-page">
     <div className="model-hero">
-      <div className="model-eyebrow"><Icon name="model"/> UMTennis · Model</div>
+      <div className="model-eyebrow"><Icon name="model"/> UMTennis · {words.about}</div>
       <h1>{m.heroLead}<br/>{language==="tr"?<><em>{m.heroEm}</em>{m.heroTail}</>:<>{m.heroTail}<em>{m.heroEm}</em></>}</h1>
       <p>{m.heroIntro}</p>
       <div className="hero-metrics">
-        <article><small>FINAL TEST ACCURACY</small><b>66.2<span>%</span></b><p>2023–2025 · 7,892 {m.matches}</p></article>
+        <article><small>{words.test} · {m.accuracy}</small><b>66.2<span>%</span></b><p>2023–2025 · 7,892 {m.matches}</p></article>
         <article><small>ROC–AUC</small><b>0.726</b><p>{m.rankingQuality}</p></article>
-        <article><small>LOG LOSS</small><b>0.608</b><p>{m.probabilityQuality}</p></article>
+        <article><small>LOG LOSS</small><b>0.608</b><p>Brier · 0.211</p></article>
         <article><small>2026 BACKTEST</small><b>65.96<span>%</span></b><p>ROC–AUC · 0.733</p></article>
       </div>
     </div>
@@ -819,7 +782,7 @@ function ModelDetails({language}:{language:Language}){
           <div className="ensemble-join"><i/><span>+</span><i/></div>
           <article className="model-node"><div className="node-index">40%</div><small>LINEAR</small><h3>Logistic Regression</h3><p>{m.logistic}</p></article>
           <div className="ensemble-arrow">→</div>
-          <article className="model-node final-node"><div className="pulse-dot"/><small>FINAL OUTPUT</small><h3>Win Probability</h3><p>{m.final}</p></article>
+          <article className="model-node final-node"><div className="pulse-dot"/><small>FINAL OUTPUT</small><h3>{words.match.prediction}</h3><p>{m.final}</p></article>
         </div>
       </section>
 
@@ -828,7 +791,7 @@ function ModelDetails({language}:{language:Language}){
         <div className="process-line">
           <article><b>148,669</b><small>{m.raw}</small><p>1981–2026</p></article><i>→</i>
           <article><b>120,917</b><small>{m.clean}</small><p>{m.invalid}</p></article><i>→</i>
-          <article><b>119</b><small>PRE-MATCH FEATURES</small><p>Elo · Form · H2H · Surface</p></article><i>→</i>
+          <article><b>119</b><small>{words.features}</small><p>Elo · Form · H2H · Surface</p></article><i>→</i>
           <article><b>5</b><small>TIME-SERIES CV FOLDS</small><p>1990–2022</p></article><i>→</i>
           <article className="process-highlight"><b>7,892</b><small>{m.untouched}</small><p>2023–2025</p></article>
         </div>
@@ -865,141 +828,61 @@ function ModelDetails({language}:{language:Language}){
 
         <section className="model-block confidence-block">
           <div className="block-heading"><span>05</span><div><small>{m.confidenceAnalysis}</small><h2>{m.confidenceTitle}</h2></div></div>
-          <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map(row=><div className="confidence-row" key={row.label}><b>{row.label}</b><strong>{row.accuracy}</strong><span>{row.coverage}</span></div>)}</div>
+          <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map((row,i)=><button type="button" aria-pressed={i===threshold} onClick={()=>setThreshold(i)} className="confidence-row" key={row.label}><b>{row.label}</b><strong>{row.accuracy}</strong><span>{row.coverage}</span></button>)}</div>
+          <div className="threshold-plot" aria-live="polite">{(["accuracy","coverage"] as const).map(k=><div key={k}><span>{m[k]} · {confidence[threshold][k]}</span><i style={{width:confidence[threshold][k]}}/></div>)}</div>
           <div className="calibration-card"><small>EXPECTED CALIBRATION ERROR</small><b>0.0052</b><p>{m.calibration}</p></div>
         </section>
       </div>
 
       <section className="model-disclaimer"><span>UM</span><p><b>{m.guarantee}</b>{m.disclaimer}</p></section>
-      <details className="photo-credits"><summary>Photo credits</summary><p>Player portraits are edited cutouts of source photographs. <a href="https://commons.wikimedia.org/wiki/File:Casper_Ruud_(2023_US_Open)_01.jpg" target="_blank" rel="noreferrer">Casper Ruud</a>, <a href="https://commons.wikimedia.org/wiki/File:Mattia_Bellucci_(2024_DC_Open)_02.jpg" target="_blank" rel="noreferrer">Mattia Bellucci</a> and <a href="https://commons.wikimedia.org/wiki/File:Timofey_Skatov_(2026_US_Open)_01.jpg" target="_blank" rel="noreferrer">Timofey Skatov</a>: Hameltion, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Bernard_Tomic_2,_Wimbledon_2013_-_Diliff.jpg" target="_blank" rel="noreferrer">Bernard Tomic</a>: David Iliff, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Marcos_Giron_((SA)_at_2014_USOPEN.jpg" target="_blank" rel="noreferrer">Marcos Giron</a>: Emmett Hume, CC BY-SA 4.0. <a href="https://www.tennismagazin.de/news/max-schoenhaus-im-portraet-der-zocker-aus-dem-sauerland/" target="_blank" rel="noreferrer">Max Schoenhaus</a>: Imago / Hasenkopf. Backgrounds were removed and portraits cropped or resized.</p></details>
+      <details className="photo-credits"><summary>{words.credit}</summary><p>
+        <a href="https://github.com/umutaylcn/umtennis-api">UMTennis API · MIT</a> / <a href="https://github.com/JeffSackmann/tennis_atp">ATP · Jeff Sackmann · CC BY-NC-SA 4.0</a> / <a href="https://github.com/Aneeshers/tennis-sackmann-archive">Aneeshers · ATP archive</a> / <a href="https://github.com/umutaylcn/UMTennis/blob/main/PLAYER_PHOTO_SOURCES.md">UMTennis · Photo credits</a></p><p>Player portraits are edited cutouts of source photographs. <a href="https://commons.wikimedia.org/wiki/File:Casper_Ruud_(2023_US_Open)_01.jpg" target="_blank" rel="noreferrer">Casper Ruud</a>, <a href="https://commons.wikimedia.org/wiki/File:Mattia_Bellucci_(2024_DC_Open)_02.jpg" target="_blank" rel="noreferrer">Mattia Bellucci</a> and <a href="https://commons.wikimedia.org/wiki/File:Timofey_Skatov_(2026_US_Open)_01.jpg" target="_blank" rel="noreferrer">Timofey Skatov</a>: Hameltion, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Bernard_Tomic_2,_Wimbledon_2013_-_Diliff.jpg" target="_blank" rel="noreferrer">Bernard Tomic</a>: David Iliff, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Marcos_Giron_((SA)_at_2014_USOPEN.jpg" target="_blank" rel="noreferrer">Marcos Giron</a>: Emmett Hume, CC BY-SA 4.0. <a href="https://www.tennismagazin.de/news/max-schoenhaus-im-portraet-der-zocker-aus-dem-sauerland/" target="_blank" rel="noreferrer">Max Schoenhaus</a>: Imago / Hasenkopf. Backgrounds were removed and portraits cropped or resized.</p></details>
     </div>
-  </section>;
-}
-
-function PreviousMatches({matches,status,language,formatStart,onRetry}:{matches:PreviousMatch[];status:"loading"|"ready"|"error";language:Language;formatStart:(value:string)=>string;onRetry:()=>void}){
-  const t=text[language];
-  const verifiedRoundNote={tr:"Tur, tahmin kaydında yoktu; sonuç verisinden doğrulandı. Tahmin yüzdesi maç öncesine ait.",en:"The round was missing from the saved prediction and verified from match data. The probability is still pre-match.",fr:"Le tour manquait dans la prédiction enregistrée et a été vérifié dans les résultats. La probabilité reste celle d'avant-match.",es:"La ronda faltaba en la predicción guardada y se verificó con los resultados. La probabilidad sigue siendo previa al partido.",de:"Die Runde fehlte im gespeicherten Tipp und wurde anhand der Ergebnisse bestätigt. Die Wahrscheinlichkeit stammt weiterhin von vor dem Match.",it:"Il turno mancava nella previsione salvata ed è stato verificato dai risultati. La probabilità resta quella pre-partita."}[language];
-  const [query,setQuery]=useState("");
-  const [tournament,setTournament]=useState("all");
-  const [round,setRound]=useState("all");
-  const [result,setResult]=useState("all");
-  const [confidenceRange,setConfidenceRange]=useState<[number,number]>([50,100]);
-  const [page,setPage]=useState(1);
-  const pageSize=20;
-  const labels={
-    tr:{search:"Oyuncu veya turnuva ara",tournament:"TURNUVA",allTournaments:"Tüm turnuvalar",round:"TUR",allRounds:"Tüm turlar",result:"SONUÇ",allResults:"Tüm tahminler",confidence:"TAHMİN GÜVENİ",correct:"Doğru",wrong:"Yanlış",void:"Geçersiz",clear:"Filtreleri temizle",shown:"maç gösteriliyor",none:"Bu filtrelere uyan maç bulunamadı.",previous:"Önceki",next:"Sonraki",page:"Sayfa",accuracy:"isabet"},
-    en:{search:"Search player or tournament",tournament:"TOURNAMENT",allTournaments:"All tournaments",round:"ROUND",allRounds:"All rounds",result:"RESULT",allResults:"All predictions",confidence:"CONFIDENCE",correct:"Correct",wrong:"Wrong",void:"Void",clear:"Clear filters",shown:"matches shown",none:"No matches found for these filters.",previous:"Previous",next:"Next",page:"Page",accuracy:"accuracy"},
-    fr:{search:"Rechercher un joueur ou un tournoi",tournament:"TOURNOI",allTournaments:"Tous les tournois",round:"TOUR",allRounds:"Tous les tours",result:"RÉSULTAT",allResults:"Toutes les prédictions",confidence:"CONFIANCE",correct:"Correct",wrong:"Incorrect",void:"Annulé",clear:"Effacer les filtres",shown:"matchs affichés",none:"Aucun match ne correspond à ces filtres.",previous:"Précédent",next:"Suivant",page:"Page",accuracy:"précision"},
-    es:{search:"Buscar jugador o torneo",tournament:"TORNEO",allTournaments:"Todos los torneos",round:"RONDA",allRounds:"Todas las rondas",result:"RESULTADO",allResults:"Todas las predicciones",confidence:"CONFIANZA",correct:"Correcta",wrong:"Incorrecta",void:"Anulada",clear:"Limpiar filtros",shown:"partidos mostrados",none:"No hay partidos para estos filtros.",previous:"Anterior",next:"Siguiente",page:"Página",accuracy:"acierto"},
-    de:{search:"Spieler oder Turnier suchen",tournament:"TURNIER",allTournaments:"Alle Turniere",round:"RUNDE",allRounds:"Alle Runden",result:"ERGEBNIS",allResults:"Alle Prognosen",confidence:"KONFIDENZ",correct:"Richtig",wrong:"Falsch",void:"Ungültig",clear:"Filter löschen",shown:"Matches angezeigt",none:"Keine Matches für diese Filter gefunden.",previous:"Zurück",next:"Weiter",page:"Seite",accuracy:"Genauigkeit"},
-    it:{search:"Cerca giocatore o torneo",tournament:"TORNEO",allTournaments:"Tutti i tornei",round:"TURNO",allRounds:"Tutti i turni",result:"RISULTATO",allResults:"Tutti i pronostici",confidence:"AFFIDABILITÀ",correct:"Corretto",wrong:"Errato",void:"Annullata",clear:"Azzera filtri",shown:"partite mostrate",none:"Nessuna partita corrisponde ai filtri.",previous:"Precedente",next:"Successivo",page:"Pagina",accuracy:"precisione"},
-  }[language];
-  const tournamentOptions=useMemo(()=>[{value:"all",label:labels.allTournaments},...Array.from(new Set(matches.map(match=>previousTournamentName(match.tournament_name)))).sort().map(value=>({value,label:value}))],[matches,labels.allTournaments]);
-  const roundOptions=useMemo(()=>{
-    const order=["F","SF","QF","R16","R32","R64","R128","RR"];
-    const rounds=Array.from(new Set(matches.map(match=>match.round))).sort((a,b)=>{
-      const aRank=order.indexOf(a);
-      const bRank=order.indexOf(b);
-      return (aRank<0?order.length:aRank)-(bRank<0?order.length:bRank)||a.localeCompare(b);
-    });
-    return [{value:"all",label:labels.allRounds},...rounds.map(value=>({value,label:value}))];
-  },[matches,labels.allRounds]);
-  const filteredMatches=useMemo(()=>{
-    return matches.filter(match=>{
-      return matchesSearch(query,[match.p1_name,match.p2_name,match.tournament_name,previousTournamentName(match.tournament_name),match.round])
-        &&(tournament==="all"||previousTournamentName(match.tournament_name)===tournament)
-        &&(round==="all"||match.round===round)
-        &&(result==="all"||(result==="void"?match.match_status==="defaulted":match.match_status!=="defaulted"&&(result==="correct")===match.prediction_correct))
-        &&match.confidence*100>=confidenceRange[0]
-        &&match.confidence*100<=confidenceRange[1];
-    });
-  },[matches,query,tournament,round,result,confidenceRange]);
-  const filtersActive=Boolean(query)||tournament!=="all"||round!=="all"||result!=="all"||confidenceRange[0]!==50||confidenceRange[1]!==100;
-  const scoredMatches=filteredMatches.filter(match=>match.match_status!=="defaulted");
-  const accuracy=scoredMatches.length?scoredMatches.filter(match=>match.prediction_correct).length/scoredMatches.length*100:null;
-  const pageCount=Math.ceil(filteredMatches.length/pageSize);
-  const currentPage=Math.min(page,Math.max(1,pageCount));
-  const paginatedMatches=filteredMatches.slice((currentPage-1)*pageSize,currentPage*pageSize);
-  const paginationItems=useMemo<(number|string)[]>(()=>{
-    if(pageCount<=7)return Array.from({length:pageCount},(_,index)=>index+1);
-    const pages=[1,currentPage-1,currentPage,currentPage+1,pageCount].filter(value=>value>=1&&value<=pageCount);
-    const unique=Array.from(new Set(pages)).sort((a,b)=>a-b);
-    return unique.flatMap((value,index)=>index&&value-unique[index-1]>1?[`gap-${value}`,value]:[value]);
-  },[currentPage,pageCount]);
-  return <section className="previous-page">
-    <div className="previous-heading"><div><Icon name="previous"/>UMTennis</div><h1>{t.previousHeading}</h1><p>{t.previousIntro}</p>{matches.some(match=>match.round_verified_after_match)&&<p>* {verifiedRoundNote}</p>}{accuracy!=null&&<strong><b>{accuracy.toFixed(2)}%</b><span>{labels.accuracy} · {scoredMatches.filter(match=>match.prediction_correct).length} / {scoredMatches.length}</span><i><i style={{width:accuracy+"%"}}/></i></strong>}</div>
-    <div className="history-filter-panel">
-      <label className="history-search"><Icon name="search"/><input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}} placeholder={labels.search} aria-label={labels.search}/>{query&&<button type="button" onClick={()=>{setQuery("");setPage(1);}} aria-label={labels.clear}>×</button>}</label>
-      <div className="history-filter-selects">
-        <CustomSelect label={labels.tournament} value={tournament} options={tournamentOptions} onChange={value=>{setTournament(value);setPage(1);}}/>
-        <CustomSelect label={labels.round} value={round} options={roundOptions} onChange={value=>{setRound(value);setPage(1);}}/>
-        <ConfidenceRange label={labels.confidence} value={confidenceRange} onChange={value=>{setConfidenceRange(value);setPage(1);}}/>
-        <CustomSelect label={labels.result} value={result} options={[{value:"all",label:labels.allResults},{value:"correct",label:labels.correct},{value:"wrong",label:labels.wrong},{value:"void",label:labels.void}]} onChange={value=>{setResult(value);setPage(1);}}/>
-      </div>
-      <div className="history-filter-summary"><span><b>{filteredMatches.length}</b> / {matches.length} {labels.shown}</span>{filtersActive&&<button type="button" onClick={()=>{setQuery("");setTournament("all");setRound("all");setResult("all");setConfidenceRange([50,100]);setPage(1);}}>↺ {labels.clear}</button>}</div>
-    </div>
-    {status==="loading"&&<div className="message-card">{t.loading}</div>}
-    {status==="error"&&<div className="message-card match-load-error">{t.failed} <button type="button" onClick={onRetry}>{({tr:"Tekrar dene",en:"Try again",fr:"Réessayer",es:"Reintentar",de:"Erneut versuchen",it:"Riprova"} as const)[language]}</button></div>}
-    {status==="ready"&&!matches.length&&<div className="message-card">{t.noPrevious}</div>}
-    {status==="ready"&&matches.length>0&&!filteredMatches.length&&<div className="message-card history-empty">{labels.none}</div>}
-    {!!paginatedMatches.length&&<div className="results-key"><span><Icon name="chart"/>{t.ourPick}</span><span>{t.actualResult}</span></div>}
-    <div className="previous-list">{paginatedMatches.map(match=>{
-      const p1Picked=match.predicted_side?match.predicted_side==="p1":match.p1_win_probability>=match.p2_win_probability;
-      const actualSide=match.actual_side??(match.actual_winner===match.p1_name?"p1":match.actual_winner===match.p2_name?"p2":null);
-      const isVoid=match.match_status==="defaulted";
-      const statusLabel=isVoid?labels.void:match.prediction_correct?t.correct:t.wrong;
-      return <article className={`previous-card ${isVoid?"void":match.prediction_correct?"correct":"wrong"}`} key={match.match_id}>
-        <div className="previous-meta">
-          <small>{formatStart(match.start_time_utc)}</small>
-          <b>{previousTournamentName(match.tournament_name)}</b>
-          <span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}
-            <span title={match.round_verified_after_match?verifiedRoundNote:undefined}>{match.round}{match.round_verified_after_match?"*":""}</span>
-          </span>
-        </div>
-        <div className="previous-matchup">
-          {(["p1","p2"] as const).map(side=>{
-            const winner=!isVoid&&actualSide===side;
-            const picked=p1Picked===(side==="p1");
-            return <div key={side} className={winner?"actual-winner":""}>
-              <span>{match[`${side}_name`]}</span>
-              <strong className={picked?"picked":""} title={picked?t.ourPick:t.prediction}>{probability(match[`${side}_win_probability`])}</strong>
-              <b>{isVoid||!actualSide?"–":(winner?match.winner_sets:match.loser_sets)??"–"}</b>
-            </div>;
-          })}
-        </div>
-        <div className="previous-outcome">
-          <small>{t.actualResult}</small>
-          <b>{match.actual_winner||"—"}</b>
-        </div>
-        <strong className="result-badge">{isVoid?"DQ":match.prediction_correct?"✓":"×"} {statusLabel}{match.match_status==="retirement"&&<span> · RET.</span>}</strong>
-      </article>;
-    })}</div>
-    {pageCount>1&&<nav className="history-pagination" aria-label={labels.page}>
-      <button type="button" disabled={currentPage===1} onClick={()=>setPage(Math.max(1,currentPage-1))}>← <span>{labels.previous}</span></button>
-      <div>{paginationItems.map(item=>typeof item==="number"?<button type="button" className={item===currentPage?"active":""} aria-current={item===currentPage?"page":undefined} onClick={()=>setPage(item)} key={item}>{item}</button>:<i aria-hidden="true" key={item}>…</i>)}</div>
-      <button type="button" disabled={currentPage===pageCount} onClick={()=>setPage(Math.min(pageCount,currentPage+1))}><span>{labels.next}</span> →</button>
-    </nav>}
   </section>;
 }
 
 export function MatchDashboard(){
-  const [theme,setTheme]=useState<"dark"|"light">("dark");
-  useEffect(()=>{
-    try {
-      if(localStorage.getItem("umt-theme")==="light"){
-        const frame=requestAnimationFrame(()=>setTheme("light"));
-        return ()=>cancelAnimationFrame(frame);
-      }
-    } catch { /* Storage is optional in private windows. */ }
-  },[]);
-  function toggleTheme(){
-    const next=theme==="dark"?"light":"dark";
-    setTheme(next);
-    try {localStorage.setItem("umt-theme",next);} catch { /* Keep the session preference. */ }
-  }
-  const [language,setLanguage]=useState<Language>("en");
+  const library=useLibrary();
+  const [mode,setMode]=useStored<"dark"|"light"|"system">("umt-mode","system",v=>["dark","light","system"].includes(v));
+  const [system,setSystem]=useState<"dark"|"light">("dark");
+  const theme=mode==="system"?system:mode;
+  function toggleTheme(){setMode(theme==="light"?"dark":"light");}
+  const [preference,chooseLanguage]=useStored<Language|null>("umt-lang",null,v=>!!v&&Object.hasOwn(sectionLabels,v));
+  const [device,setDevice]=useState<Language>("en");
+  const language=preference??device;
   const [view,setView]=useState<View>("matches");
-  const [timezone,setTimezone]=useState("local");
+  const [timezone,setTimezone]=useStored("umt-zone","local",v=>{
+   if(v==="local")return true;
+   try{new Intl.DateTimeFormat("en",{timeZone:v});return true;}catch{return false;}
+  });
+  const words=useMemo(()=>dictionary(language,timezone),[language,timezone]);
+  const [generated,stamp]=useState("");
+  const [offline,cache]=useState(false);
+  const [resultsDate,dateResults]=useState("");
+  const [staleResults,markResults]=useState(false);
+  const [replayId,replay]=useState<string|null>(null);
+  const [snapshotMatch,hold]=useState<Prediction|null>(null);
+  const [visitedRanks,keepRanks]=useState(false);
+  useEffect(()=>{
+    const media=window.matchMedia("(prefers-color-scheme: light)");
+    const update=()=>setSystem(media.matches?"light":"dark");
+    const lang=navigator.languages.map(tag=>tag.split("-")[0]).find(v=>Object.hasOwn(sectionLabels,v));
+    const frame=requestAnimationFrame(()=>{
+    setDevice((lang as Language)??"en");
+    update();
+    try {
+     const old=localStorage.getItem("umt-theme");
+     if(old==="light"||old==="dark"){setMode(old);localStorage.removeItem("umt-theme");}
+    }catch{ /* Storage disabled. */ }
+    });
+    media.addEventListener("change",update);
+    if(process.env.NODE_ENV==="production"&&"serviceWorker" in navigator){
+      void navigator.serviceWorker.register("/offline.js").then(()=>navigator.serviceWorker.ready).then(reg=>{
+        reg.active?.postMessage({type:"warm",urls:performance.getEntriesByType("resource").map(r=>r.name)});
+      }).catch(()=>{ /* Offline support requires a secure context. */ });
+    }
+    return ()=>{cancelAnimationFrame(frame);media.removeEventListener("change",update);};
+  },[setMode]);
   const [matches,setMatches]=useState<Match[]>([]);
   const isShowroom=view==="showroom";
   const [nowMs,setNowMs]=useState(()=>Date.now());
@@ -1012,14 +895,15 @@ export function MatchDashboard(){
   const [previousStatus,setPreviousStatus]=useState<"loading"|"ready"|"error">("loading");
   const [previousAttempt,setPreviousAttempt]=useState(0);
   const previousRequested=useRef(false);
-  const [upcomingQuery,setUpcomingQuery]=useState("");
-  const [upcomingTournament,setUpcomingTournament]=useState("all");
-  const [upcomingConfidence,setUpcomingConfidence]=useState<[number,number]>([50,100]);
+  const [upcomingFilter,setUpcomingFilter]=useState(emptyFilter);
+  const [collapsed,collapse]=useState<string[]>([]);
+  const [resultFilter,setResultFilter]=useState(emptyFilter);
+  const [day,setDay]=useState("");
   const [mobileSettingsOpen,setMobileSettingsOpen]=useState(false);
   const [mobileNavHidden,setMobileNavHidden]=useState(false);
   const timezoneOptions=useMemo(()=>{
     return [
-      {value:"local",label:"Local"},
+      {value:"local",label:words.local},
       {value:"UTC",label:"UTC"},
       {value:"Europe/London",label:"GMT / BST"},
       {value:"Europe/Paris",label:"CET / CEST"},
@@ -1039,45 +923,20 @@ export function MatchDashboard(){
       {value:"Asia/Seoul",label:"South Korea"},
       {value:"Australia/Sydney",label:"Australia"},
     ];
-  },[]);
-  const t=text[language];
-  const demoCopy={
-    en:{badge:"Hypothetical match",intro:"What if these players met? The fixtures are hypothetical; the model uses real ATP data.",back:"Showroom",cta:"Explore hypothetical matches",pick:"SCENARIO PICK",data:"Data snapshot",date:"Scenario date"},
-    tr:{badge:"Hayali eşleşme",intro:"Bu oyuncular karşılaşsaydı ne olurdu? Eşleşmeler hayali; model gerçek ATP verisini kullanıyor.",back:"Showroom",cta:"Hayali eşleşmeleri incele",pick:"SENARYO TAHMİNİ",data:"Veri tarihi",date:"Senaryo tarihi"},
-    fr:{badge:"Match hypothétique",intro:"Et si ces joueurs se rencontraient ? Les matchs sont fictifs ; le modèle utilise les données réelles de l’ATP.",back:"Showroom",cta:"Voir les matchs hypothétiques",pick:"PRÉDICTION DU SCÉNARIO",data:"Données au",date:"Date du scénario"},
-    es:{badge:"Partido hipotético",intro:"¿Y si se enfrentaran? Los partidos son hipotéticos; el modelo usa datos reales de la ATP.",back:"Showroom",cta:"Ver partidos hipotéticos",pick:"PRONÓSTICO DEL ESCENARIO",data:"Datos al",date:"Fecha del escenario"},
-    de:{badge:"Hypothetisches Match",intro:"Was wäre, wenn diese Spieler aufeinandertreffen? Die Matches sind fiktiv; das Modell nutzt echte ATP-Daten.",back:"Showroom",cta:"Hypothetische Matches ansehen",pick:"SZENARIOPROGNOSE",data:"Datenstand",date:"Szenariodatum"},
-    it:{badge:"Incontro ipotetico",intro:"E se questi giocatori si affrontassero? Gli incontri sono ipotetici; il modello usa dati ATP reali.",back:"Showroom",cta:"Esplora gli incontri ipotetici",pick:"PRONOSTICO DELLO SCENARIO",data:"Dati al",date:"Data dello scenario"},
-  }[language];
+  },[words.local]);
+  const t=words.match;
+  const demoCopy=words.show;
   const retryLabel={tr:"Tekrar dene",en:"Try again",fr:"Réessayer",es:"Reintentar",de:"Erneut versuchen",it:"Riprova"}[language];
   const estimateLabel={tr:"Tahmini ilerleme",en:"Estimated progress",fr:"Progression estimée",es:"Progreso estimado",de:"Geschätzter Fortschritt",it:"Avanzamento stimato"}[language];
   const loadingPercent=Math.min(95,Math.round(95*(1-Math.exp(-loadingElapsed/48))));
-  const upcomingLabels={
-    tr:{search:"Oyuncu veya turnuva ara",tournament:"TURNUVA",allTournaments:"Tüm turnuvalar",confidence:"TAHMİN GÜVENİ",shown:"maç gösteriliyor",none:"Bu filtrelere uyan yaklaşan maç yok.",clear:"Filtreleri temizle"},
-    en:{search:"Search player or tournament",tournament:"TOURNAMENT",allTournaments:"All tournaments",confidence:"CONFIDENCE",shown:"matches shown",none:"No upcoming matches match these filters.",clear:"Clear filters"},
-    fr:{search:"Rechercher un joueur ou un tournoi",tournament:"TOURNOI",allTournaments:"Tous les tournois",confidence:"CONFIANCE",shown:"matchs affichés",none:"Aucun match à venir ne correspond à ces filtres.",clear:"Effacer les filtres"},
-    es:{search:"Buscar jugador o torneo",tournament:"TORNEO",allTournaments:"Todos los torneos",confidence:"CONFIANZA",shown:"partidos mostrados",none:"No hay próximos partidos para estos filtros.",clear:"Limpiar filtros"},
-    de:{search:"Spieler oder Turnier suchen",tournament:"TURNIER",allTournaments:"Alle Turniere",confidence:"KONFIDENZ",shown:"Matches angezeigt",none:"Keine bevorstehenden Matches entsprechen diesen Filtern.",clear:"Filter löschen"},
-    it:{search:"Cerca giocatore o torneo",tournament:"TORNEO",allTournaments:"Tutti i tornei",confidence:"AFFIDABILITÀ",shown:"partite mostrate",none:"Nessuna partita in programma corrisponde a questi filtri.",clear:"Azzera filtri"},
-  }[language];
   const availableMatches=useMemo(()=>status==="ready"?visibleUpcomingMatches(matches,[],nowMs):[],[matches,status,nowMs]);
   const primeMatch=isShowroom&&selection!=null?primeMatchesById.get(selection):undefined;
   const match=view==="matches"&&selection!=null?availableMatches.find(m=>m.match_id===selection):undefined;
-  const selected=primeMatch??match;
-  const prediction=primeMatch??(match?precomputedPredictions[String(match.match_id)]:null);
-  const upcomingTournamentOptions=useMemo(()=>[{value:"all",label:upcomingLabels.allTournaments},...Array.from(new Set(availableMatches.map(match=>match.tournament_name))).sort().map(value=>({value,label:value}))],[availableMatches,upcomingLabels.allTournaments]);
-  const activeUpcomingTournament=upcomingTournament==="all"||availableMatches.some(match=>match.tournament_name===upcomingTournament)?upcomingTournament:"all";
-  const visibleMatches=useMemo(()=>{
-    return availableMatches.filter(match=>{
-      const confidence=(match.confidence??.5)*100;
-      return matchesSearch(upcomingQuery,[match.p1_name,match.p2_name,match.tournament_name])
-        &&(activeUpcomingTournament==="all"||match.tournament_name===activeUpcomingTournament)
-        &&confidence>=upcomingConfidence[0]
-        &&confidence<=upcomingConfidence[1];
-    });
-  },[availableMatches,upcomingQuery,activeUpcomingTournament,upcomingConfidence]);
-  const upcomingFiltersActive=Boolean(upcomingQuery)||activeUpcomingTournament!=="all"||upcomingConfidence[0]!==50||upcomingConfidence[1]!==100;
-
+  const savedMatch=view==="matches"&&replayId?(library.saved.find(p=>identity(p)===replayId)??(snapshotMatch&&identity(snapshotMatch)===replayId?snapshotMatch:undefined)):undefined;
+  const selected=primeMatch??match??savedMatch;
+  const prediction=primeMatch??(match?precomputedPredictions[String(match.match_id)]:savedMatch);
+  const calendar=schedule(availableMatches,timezone,day);
+  const visibleMatches=filterMatches(calendar.items,upcomingFilter,library.keys).sort((a,b)=>b.match_strength-a.match_strength);
   useEffect(()=>{
     const updateClock=()=>setNowMs(Date.now());
     const clockInterval=window.setInterval(updateClock,60_000);
@@ -1095,10 +954,15 @@ export function MatchDashboard(){
       setMobileNavHidden(currentlyHidden=>currentlyHidden?currentY>20:currentY>=80);
       if(currentY>=80)setMobileSettingsOpen(false);
     }
+    function closeMenu(event:Event){
+      if(event instanceof KeyboardEvent?event.key!=="Escape":(event.target as Element)?.closest?.(".appearance-control"))return;
+      document.querySelector(".appearance-control details[open]")?.removeAttribute("open");
+    }
+    document.addEventListener("pointerdown",closeMenu); document.addEventListener("keydown",closeMenu);
     function handleScroll(){if(!frame)frame=window.requestAnimationFrame(updateMobileHeader);}
     window.addEventListener("scroll",handleScroll,{passive:true});
     window.addEventListener("resize",handleScroll);
-    return()=>{window.removeEventListener("scroll",handleScroll);window.removeEventListener("resize",handleScroll);if(frame)window.cancelAnimationFrame(frame);};
+    return()=>{document.removeEventListener("pointerdown",closeMenu);document.removeEventListener("keydown",closeMenu);window.removeEventListener("scroll",handleScroll);window.removeEventListener("resize",handleScroll);if(frame)window.cancelAnimationFrame(frame);};
   },[]);
 
   useEffect(()=>{
@@ -1107,6 +971,8 @@ export function MatchDashboard(){
       const next:View=params.has("rankings")?"rankings":params.has("results")?"previous":
         params.has("model")?"model":params.has("showroom")||params.has("time-machine")||params.get("mock")==="rounds"?"showroom":"matches";
       setView(next);
+      if(next==="rankings")keepRanks(true);
+      replay(params.get("saved"));
       setSelection(params.has("match")?Number(params.get("match")):null);
       setMobileSettingsOpen(false);
     }
@@ -1119,30 +985,54 @@ export function MatchDashboard(){
     const controller=new AbortController();
     const startedAt=Date.now();
     const timer=window.setInterval(()=>setLoadingElapsed(Math.floor((Date.now()-startedAt)/1000)),1000);
-    const refresh=(initial:boolean)=>fetch("/data/upcoming.json",{signal:controller.signal,cache:"no-store"})
-      .then(r=>{if(!r.ok)throw new Error();return r.json();})
-      .then(data=>{
-        if(!Array.isArray(data.matches)||!data.predictions||data.matches.some((match:Match)=>!data.predictions[String(match.match_id)]))throw new Error("Incomplete match snapshot");
-        if(initial)window.clearInterval(timer);
+    const url="/data/upcoming.json";
+    let pending=false;
+    const refresh=async(initial:boolean)=>{
+      if(pending)return;
+      pending=true;
+      try{
+        const {data,stale}=await snapshot(url,()=>fetch("/data/upcoming.json",{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),cache:"no-store"}),upcoming,controller.signal);
+        if(controller.signal.aborted)return;
         setPrecomputedPredictions(data.predictions);
+        setNowMs(Date.now());
         setMatches(data.matches);
+        stamp(data.generated_at_utc);
+        cache(stale);
         setStatus("ready");
-      })
-      .catch(()=>{if(initial){window.clearInterval(timer);if(!controller.signal.aborted)setStatus("error");}});
+      }catch{
+        if(controller.signal.aborted)return;
+        if(initial)setStatus(old=>old==="ready"?old:"error");
+        cache(true);
+      }finally{pending=false;window.clearInterval(timer);}
+    };
     void refresh(true);
     const refreshInterval=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh(false);},60_000);
     const onVisible=()=>{if(document.visibilityState==="visible")void refresh(false);};
-    document.addEventListener("visibilitychange",onVisible);
-    return()=>{controller.abort();window.clearInterval(timer);window.clearInterval(refreshInterval);document.removeEventListener("visibilitychange",onVisible);};
+    document.addEventListener("visibilitychange",onVisible);window.addEventListener("online",onVisible);
+    return()=>{controller.abort();window.clearInterval(timer);window.clearInterval(refreshInterval);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onVisible);};
   },[loadAttempt]);
-  useEffect(()=>{if(view!=="previous"||previousRequested.current)return;previousRequested.current=true;fetch("/data/previous.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{
-    if(!Array.isArray(data.matches))throw new Error("Invalid previous match snapshot");
-    const history:PreviousMatch[]=data.matches;
-    setPreviousMatches(history.filter(match=>!/\blaver\s+cup\b/i.test(match.tournament_name)));
-    setPreviousStatus("ready");
-  }).catch(()=>{previousRequested.current=false;setPreviousStatus("error");});},[view,previousAttempt]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const load=async()=>{
+      if(previousRequested.current)return;
+      previousRequested.current=true;
+      try{
+        const {data,stale}=await snapshot("/data/previous.json",()=>fetch("/data/previous.json",{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}),previous,controller.signal);
+        if(controller.signal.aborted)return;
+        setPreviousMatches(data.matches.filter(m=>!/\blaver\s+cup\b/i.test(m.tournament_name)));
+        setPreviousStatus("ready");
+        dateResults(data.generated_at_utc);
+        markResults(stale);
+      }catch{
+        if(!controller.signal.aborted){setPreviousStatus(old=>old==="ready"?old:"error");markResults(true);}
+      }finally{if(!controller.signal.aborted)previousRequested.current=false;}
+    };
+    void load();
+    window.addEventListener("online",load);
+    return ()=>{previousRequested.current=false;controller.abort();window.removeEventListener("online",load)};
+  },[previousAttempt]);
   function retryUpcoming(){setStatus("loading");setLoadingElapsed(0);setLoadAttempt(current=>current+1);}
-  function retryPrevious(){previousRequested.current=false;setPreviousStatus("loading");setPreviousAttempt(current=>current+1);}
+  function retryPrevious(){previousRequested.current=false;setPreviousStatus(old=>old==="ready"?old:"loading");setPreviousAttempt(current=>current+1);}
   function formatStart(value:string){const locale:Record<Language,string>={en:"en-GB",tr:"tr-TR",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT"};return new Intl.DateTimeFormat(locale[language],{timeZone:timezone==="local"?undefined:timezone,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
   function formatFixtureStart(match:Match){
     const locale:Record<Language,string>={en:"en-GB",tr:"tr-TR",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT"};
@@ -1162,98 +1052,135 @@ export function MatchDashboard(){
     if(match.schedule_precision==="not_before")return `${labels[language].notBefore} ${formatStart(match.start_time_utc)}`;
     return formatStart(match.start_time_utc);
   }
-  function visit(next:View,match?:Match){
+  const positions=useRef<Partial<Record<View,number>>>({});
+  const sections=["matches","previous","showroom","rankings","model"] as const;
+  function visit(next:View,match?:Match,saved?:string){
     const url=new URL(window.location.href);
     const params=url.searchParams;
-    for(const key of ["rankings","results","showroom","model","match","time-machine","mock"])params.delete(key);
+    for(const key of ["rankings","results","showroom","model","match","time-machine","mock","saved"])params.delete(key);
     if(next!=="matches")params.set(next==="previous"?"results":next,"");
+    if(next==="rankings")keepRanks(true);
+    if(saved)params.set("saved",saved);
+    replay(saved??null);
     if(match)params.set("match",String(match.match_id));
     if(url.href!==window.location.href)window.history.pushState(null,"",url);
     setMobileSettingsOpen(false);
     setView(next);
     setSelection(match?.match_id??null);
-    window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    if(!selected)positions.current[view]=window.scrollY;
+    const same=next===view&&!selected;
+    const top=match||saved||same?0:positions.current[next]??0;
+    requestAnimationFrame(()=>window.scrollTo({top,behavior:same&&!match&&!saved&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches?"smooth":"instant"}));
   }
   function navigate(next:View){visit(next);}
+  const swipe=useSwipe(step=>{
+    if(selected||library.panels.length)return;
+    const next=sections[sections.indexOf(view)+step];
+    if(next)navigate(next);
+  });
   function openMatch(match:Match){visit(isShowroom?"showroom":"matches",match);}
   function closeMatch(){navigate(isShowroom?"showroom":"matches");}
   const surfaceClass=view==="model"?"model":view==="previous"?"history":selected?.surface.toLowerCase()??"default";
 
-  const featured=availableMatches.reduce<Match|undefined>((best,match)=>
-    !best||match.match_strength>best.match_strength?match:best,undefined);
   const offSeason=status==="ready"&&!availableMatches.length;
   const copy=studioCopy[language];
   function openScenario(match:PrimeMatch){visit("showroom",match);}
 
-  return <main lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
+  function replayMatch(m:Prediction){
+    library.clear();
+    hold(m);
+    if(primeMatchesById.has(m.match_id))visit("showroom",m);
+    else visit("matches",undefined,identity(m));
+  }
+  return <DeskContext.Provider value={{...library,t:words,portrait:rankingPortrait,previous:previousMatches,replay:replayMatch}}><main {...swipe} lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
-      <button className="umt-logo" onClick={()=>navigate("matches")} aria-label="UMTennis"><Wordmark/></button>
-      <nav>{(["matches","previous","showroom","rankings","model"] as const).map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}><Icon name={item}/>{item==="model"?"Model":item==="previous"?copy[5]:item==="matches"?t.matches:sectionLabels[language][item]}</button>)}</nav>
-      <button className="theme-toggle" onClick={toggleTheme} title={copy[3]} aria-label={copy[3]} aria-pressed={theme==="light"}><Icon name={theme==="dark"?"sun":"moon"}/></button>
-      <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label="Settings" aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
+      <button className="umt-logo" lang="en" onClick={()=>navigate("matches")} aria-label="UMTennis"><Wordmark/></button>
+      <nav>{sections.map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}><Icon name={item}/>{item==="model"?words.modelTab:item==="previous"?copy[5]:item==="matches"?t.matches:sectionLabels[language][item]}</button>)}</nav>
+      <button className="utility" title={words.elo.search+" (Ctrl K)"} aria-label={words.elo.search} onClick={()=>library.open({kind:"search"})}><Icon name="search"/></button>
+      <button className="utility" title={words.saved} aria-label={words.saved} onClick={()=>library.open({kind:"library"})}><Icon name="bookmark"/>{!!(library.saved.length+library.favorites.length)&&<i/>}</button>
+      <div className="appearance-control"><button className="theme-toggle" onClick={toggleTheme} title={copy[3]} aria-label={copy[3]} aria-pressed={theme==="light"}><Icon name={theme==="dark"?"sun":"moon"}/></button>
+      <details><summary aria-label={words.appearance} title={words.appearance}><Icon name="right"/></summary>
+        <div className="custom-options">{(["system","dark","light"] as const).map(v=><button key={v} aria-pressed={v===mode} onClick={e=>{setMode(v);e.currentTarget.closest("details")!.open=false}}>{words[v]}{mode===v&&" ✓"}</button>)}</div>
+      </details></div>
+      <button className={`mobile-settings-toggle${mobileSettingsOpen?" active":""}`} type="button" aria-label={words.settings} aria-expanded={mobileSettingsOpen} onClick={()=>setMobileSettingsOpen(current=>!current)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6"/><circle cx="14" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></svg>
       </button>
       <div className={`header-controls${mobileSettingsOpen?" mobile-open":""}`}>
-        <CustomSelect label="LANG" value={language} className="language-field" options={[{value:"en",label:"EN"},{value:"tr",label:"TR"},{value:"fr",label:"FR"},{value:"es",label:"ES"},{value:"de",label:"DE"},{value:"it",label:"IT"}]} onChange={value=>setLanguage(value as Language)}/>
+        <CustomSelect label={words.language} value={language} className="language-field" options={[{value:"en",label:"EN"},{value:"tr",label:"TR"},{value:"fr",label:"FR"},{value:"es",label:"ES"},{value:"de",label:"DE"},{value:"it",label:"IT"}]} onChange={value=>chooseLanguage(value as Language)}/>
         <span className="control-divider" aria-hidden="true"/>
-        <CustomSelect label="TIME" value={timezone} className="timezone-field" options={timezoneOptions} onChange={setTimezone}/>
+        <CustomSelect label={words.timeZoneLabel} value={timezone} className="timezone-field" options={timezoneOptions} onChange={setTimezone}/>
       </div>
     </header>
 
-    {view==="rankings"?<EloArchive language={language} portrait={rankingPortrait}/>:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches matches={previousMatches} status={previousStatus} language={language} formatStart={formatStart} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
-      {!isShowroom&&offSeason&&<Poster matches={SHOWROOM_MATCHES} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openScenario}/>}
-      {!isShowroom&&featured&&<Poster matches={[featured]} language={language} caption={formatFixtureStart(featured)} portraits={duelPortraits} onOpen={openMatch}/>}
+    {((offline&&status==="ready")||(staleResults&&previousStatus==="ready"))&&<div role="status" className="cache-line">{words.cache} {(staleResults?resultsDate:generated)&&words.date(staleResults?resultsDate:generated,{year:"numeric",hour:"2-digit",minute:"2-digit"})}</div>}
+    {visitedRanks&&<EloArchive language={language} portrait={rankingPortrait}/>}
+    {view==="rankings"?null:view==="model"?<ModelDetails language={language}/>:view==="previous"?<PreviousMatches closed={collapsed} setClosed={collapse} matches={previousMatches} status={previousStatus} value={resultFilter} change={setResultFilter} onRetry={retryPrevious}/>:!selected?<section className={`fixture-column${!isShowroom&&status==="loading"?" is-loading":""}`}>
       {(isShowroom||status!=="loading")&&<div className="fixture-heading">
         {isShowroom?<><div className="eyebrow"><Icon name="showroom"/>{demoCopy.badge}</div><h1>{sectionLabels[language].showroom}</h1><p>{primeDescription[language]}</p></>
-        :offSeason?<p className="schedule-note"><Icon name="info"/>{t.noUpcoming}</p>:<h1>{t.upcoming}</h1>}
+        :<div className="center-line">
+          <h1>{words.center}</h1>
+          {offSeason&&<p className="schedule-note"><Icon name="info"/>{t.noUpcoming}</p>}
+          {generated&&<button onClick={()=>{setLoadAttempt(n=>n+1);retryPrevious()}} title={words.refresh} aria-label={words.refresh}><Icon name="refresh"/>{words.updated} · {words.date(generated,{hour:"2-digit",minute:"2-digit"})}</button>}
+        </div>}
       </div>}
-      {!isShowroom&&offSeason&&<div className="tour-grid">
-        <TournamentPreview nowMs={nowMs} timezone={timezone} language={language}/>
-        <Leaders language={language} onOpen={()=>navigate("rankings")}/>
-      </div>}
+      {!isShowroom&&offSeason&&<>
+        <div className="tour-grid">
+          <TournamentPreview nowMs={nowMs} timezone={timezone} language={language}/>
+          <div className="rail">
+            {previousStatus==="ready"?<Track rows={previousMatches} onOpen={()=>navigate("previous")}/>:<button onClick={retryPrevious}>{previousStatus==="loading"?t.loading:retryLabel}</button>}
+            <Leaders language={language} onOpen={()=>navigate("rankings")}/>
+          </div>
+        </div>
+        <div className="dream-section">
+          <div><h2>{words.collection}</h2><span>{demoCopy.badge}</span><button onClick={()=>navigate("showroom")}>{sectionLabels[language].showroom}<Icon name="right"/></button></div>
+          <div className="dream-grid">{[0,6,7].map(i=><Poster key={i} match={SHOWROOM_MATCHES[i]} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openScenario}/>)}</div>
+        </div>
+      </>}
       {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
-      {!isShowroom&&status==="ready"&&availableMatches.length>0&&<div className="upcoming-filter-bar">
-        <label className="upcoming-search"><Icon name="search"/><input type="search" value={upcomingQuery} onChange={event=>setUpcomingQuery(event.target.value)} placeholder={upcomingLabels.search} aria-label={upcomingLabels.search}/>{upcomingQuery&&<button type="button" onClick={()=>setUpcomingQuery("")} aria-label={upcomingLabels.clear}>×</button>}</label>
-        <CustomSelect label={upcomingLabels.tournament} value={activeUpcomingTournament} className="upcoming-tournament-field" options={upcomingTournamentOptions} onChange={setUpcomingTournament}/>
-        <ConfidenceRange label={upcomingLabels.confidence} value={upcomingConfidence} onChange={setUpcomingConfidence}/>
-        <div className="upcoming-filter-summary"><span><b>{visibleMatches.length}</b> / {availableMatches.length} {upcomingLabels.shown}</span>{upcomingFiltersActive&&<button type="button" onClick={()=>{setUpcomingQuery("");setUpcomingTournament("all");setUpcomingConfidence([50,100]);}}>↺ {upcomingLabels.clear}</button>}</div>
-      </div>}
-      {!isShowroom&&status==="ready"&&availableMatches.length>0&&!visibleMatches.length&&<div className="message-card upcoming-empty">{upcomingLabels.none}</div>}
+      {!isShowroom&&availableMatches.length>0&&<>
+        <DayRail days={calendar.days} active={calendar.active} pick={setDay}/>
+        <Filters items={calendar.items} value={upcomingFilter} change={setUpcomingFilter}/>
+        {!visibleMatches.length&&<div className="message-card">{words.history.none}</div>}
+      </>}
       <div className="fixture-list" data-expiry-policy={isShowroom?undefined:"start-plus-3h"}>{(isShowroom?SHOWROOM_MATCHES:visibleMatches).map(match=>{
         const era=isShowroom?primeMatchesById.get(match.match_id):undefined;
-        if(era)return <Poster key={match.match_id} compact matches={[era]} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openMatch}/>;
+        if(era)return <Poster key={match.match_id} match={era} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openMatch}/>;
         const round=roundPresentation(match.round);
-        return <button className={`fixture-row round-${round.tier}`} type="button" key={match.match_id} onClick={()=>openMatch(match)}>
+        return <button data-surface={match.surface.toLowerCase()} data-fav={library.liked(match.p1_name)||library.liked(match.p2_name)} className={`fixture-row round-${round.tier}`} type="button" key={match.match_id} onClick={()=>openMatch(match)}>
           <div className="fixture-topline"><span>{match.tournament_name}</span><span>{formatFixtureStart(match)}</span></div>
           <div className="fixture-mainline">
-            <div className="fixture-player"><span className="fixture-art analysis-player left"><span className="analysis-photo-zone"><PlayerPortrait name={match.p1_name} id={match.p1_id} side="left"/></span></span><small>{match.p1_rank?`#${match.p1_rank}`:"—"}</small><b>{match.p1_name}</b></div>
-            <strong className="fixture-probability" style={probabilityTone(match.p1_win_probability)}>{probability(match.p1_win_probability)}</strong>
-            <div className="versus">
-              <b>VS</b>
-              <MatchStrength value={match.match_strength} language={language}/>
-
-            </div>
-            <strong className="fixture-probability" style={probabilityTone(match.p2_win_probability)}>{probability(match.p2_win_probability)}</strong>
-            <div className="fixture-player right"><span className="fixture-art analysis-player right"><span className="analysis-photo-zone"><PlayerPortrait name={match.p2_name} id={match.p2_id} side="right"/></span></span><small>{match.p2_rank?`#${match.p2_rank}`:"—"}</small><b>{match.p2_name}</b></div>
+            {(["p1","p2"] as const).map((key,i)=>{
+              const side=i?"right":"left";
+              const name=match[`${key}_name`],rank=match[`${key}_rank`],chance=match[`${key}_win_probability`];
+              return <div key={key} className={"fixture-player "+side}>
+                <span className={"fixture-art analysis-player "+side}><span className="analysis-photo-zone"><PlayerPortrait name={name} id={match[`${key}_id`]} side={side}/></span></span>
+                <strong className="fixture-probability" style={probabilityTone(chance)}>{words.pct(chance*100)}</strong>
+                <b><small>{rank?"#"+rank:"—"}</small>{name} <Favorite mark name={name}/></b>
+              </div>;
+            })}
+            <div className="versus"><b>VS</b><MatchStrength value={match.match_strength} language={language}/></div>
           </div>
-          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}</span><span className="fixture-round">{showroomRoundLabel(round.label,language)}</span></div>
+          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}</span><span className="fixture-round">{round.tier!=="standard"&&<Icon name="rankings"/>}{showroomRoundLabel(round.label,language)}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
-      <button className="back-button" onClick={closeMatch}><Icon name="left"/> {isShowroom?sectionLabels[language].showroom:t.back}</button>
+      <div className="analysis-tools"><button className="back-button" onClick={closeMatch}><Icon name="left"/> {isShowroom?sectionLabels[language].showroom:t.back}</button>
+      {prediction&&<Bookmark match={prediction}/>}</div>
       <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{surfaceLabel(selected.surface,language)}</span><b>{selected.tournament_name}</b><span>{primeMatch?showroomRoundLabel(roundPresentation(selected.round).label,language):roundPresentation(selected.round).label} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
+      {prediction&&<div className="forecast-note"><MatchStrength language={language} value={selected.match_strength}/><span>{words.history.confidence} · {words.pct(prediction.confidence*100)}</span></div>}
       {!prediction?<div className="message-card">{t.failed}</div>:<>
         <div className="analysis-stage">
           <article className="analysis-player left">
-            <h1 className="analysis-player-name">{selected.p1_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
+            <button className="portrait-link" aria-label={words.player+" · "+selected.p1_name} onClick={()=>library.player(selected.p1_name)}/>
+            <h1 className="analysis-player-name" lang="en"><button onClick={()=>library.player(selected.p1_name)}>{selected.p1_name}</button> <Favorite name={selected.p1_name}/>{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
             <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
-            <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p1_win_probability)}</b></div>
+            <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{words.pct(prediction.p1_win_probability*100)}</b></div>
           </article>
           <section className="comparison-spine">
             <div className="center-pick" data-favorite={prediction.p1_win_probability>=.5?"left":"right"}><Icon name="chart"/><small>{isShowroom?demoCopy.pick:t.modelPick}</small><b>{prediction.predicted_winner}</b></div>
             <div className="win-split" aria-label={t.prediction}><i style={{width:prediction.p1_win_probability*100+"%"}}/><i style={{width:prediction.p2_win_probability*100+"%"}}/></div>
-            <div className="comparison-heading"><span>{selected.p1_name.split(" ").slice(-1)[0]}</span><h2>{t.preMatch}</h2><span>{selected.p2_name.split(" ").slice(-1)[0]}</span></div>
+            <div className="comparison-heading"><span><button onClick={()=>library.player(selected.p1_name)}>{selected.p1_name.split(" ").slice(-1)[0]}</button></span><h2>{t.preMatch}</h2><span><button onClick={()=>library.player(selected.p2_name)}>{selected.p2_name.split(" ").slice(-1)[0]}</button></span></div>
             <div className="form-comparisons">
               <FormComparisonRow label={t.last5} left={prediction.p1_profile.last_5} right={prediction.p2_profile.last_5}/>
               <FormComparisonRow label={t.last10} left={prediction.p1_profile.last_10} right={prediction.p2_profile.last_10}/>
@@ -1263,6 +1190,11 @@ export function MatchDashboard(){
               <ComparisonRow label={primeMatch?`${t.h2h} · ≤${primeMatch.h2h_through_season}`:t.h2h} left={prediction.h2h.p1_wins} right={prediction.h2h.p2_wins}/>
               <ComparisonRow label={`${surfaceLabel(selected.surface,language)} ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
             </div>
+            <details className="point-detail">
+              <summary>{words.points} <Icon name="right"/></summary>
+              <ComparisonRow label={t.elo} left={prediction.p1_profile.elo} right={prediction.p2_profile.elo}/>
+              <ComparisonRow label={words.label(selected.surface)+" Elo"} left={prediction.p1_profile.surface_elo} right={prediction.p2_profile.surface_elo}/>
+            </details>
             <div className="career-metrics-title">{t.career}</div>
             <div className="metric-comparisons">
               {CAREER_METRICS.map(({label,field,suffix,lowerIsBetter})=><ComparisonRow
@@ -1272,12 +1204,15 @@ export function MatchDashboard(){
             </div>
           </section>
           <article className="analysis-player right">
-            <h1 className="analysis-player-name">{selected.p2_name}{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
+            <button className="portrait-link" aria-label={words.player+" · "+selected.p2_name} onClick={()=>library.player(selected.p2_name)}/>
+            <h1 className="analysis-player-name" lang="en"><button onClick={()=>library.player(selected.p2_name)}>{selected.p2_name}</button> <Favorite name={selected.p2_name}/>{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
             <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
-            <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{probability(prediction.p2_win_probability)}</b></div>
+            <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{words.pct(prediction.p2_win_probability*100)}</b></div>
           </article>
         </div>
+      <div className="analysis-foot"><span>{demoCopy.data} · {words.date(prediction.state_as_of_utc,{year:"numeric"},true)}</span><span>{primeMatch?demoCopy.intro:prediction.confidence_label}</span></div>
       </>}
     </section>}
-  </main>;
+    {library.panels.map((panel,i)=><Overlay panel={panel} depth={i} key={i}/>)}
+  </main></DeskContext.Provider>;
 }
