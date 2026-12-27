@@ -111,7 +111,7 @@ function Rankings({data,labels,language,portrait}:{portrait:Portrait;data:Archiv
       <RankingFilter title={labels.surface} value={dimension} surface groups={[{options:surfaces}]}
         onChange={value=>{setDimension(value as Dimension);setLimit(pageSize);}}/>
     </div>
-    {!query&&<div className="podium" aria-label={labels.podium}>{ranked.slice(0,3).map(r=><button className="focus-top" key={r.name} onClick={()=>player(r.name)} data-fav={liked(r.name)} data-monogram={initials(r.name)}>
+    {!query.trim()&&<div className="podium" aria-label={labels.podium}>{ranked.slice(0,3).map(r=><button className="focus-top" key={r.name} onClick={()=>player(r.name)} data-fav={liked(r.name)} data-monogram={initials(r.name)}>
       <span>#{r.rank}</span>
       <div className="analysis-player right"><div className="analysis-photo-zone">{portrait(r.name)}</div></div>
       <div><Favorite mark name={r.name}/><h2 lang="en">{r.name}</h2><strong>{Math.round(r.value)} Elo</strong>{r.year&&<small> · {r.year}</small>}</div>
@@ -210,7 +210,7 @@ export function History({data,name,dimension,language,season}:{season:number;dat
       {points.map(({year,value},i)=><g key={year} onPointerEnter={()=>setHover(i)} tabIndex={0} role="img" aria-label={year+" · "+Math.round(value)+" Elo"} onFocus={()=>setHover(i)} onBlur={()=>setHover(undefined)}>
         <circle cx={x(year)} cy={y(value)} r={year===current.year?5:3}/>
         <circle cx={x(year)} cy={y(value)} r="10" opacity="0"/>
-        {(i===0||i===points.length-1||year%5===0&&year-first.year>(last.year-first.year)*.2&&last.year-year>(last.year-first.year)*.2)&&<text className={i!==0&&i!==points.length-1?"intermediate-year":undefined} x={x(year)} y="180" textAnchor="middle">{year}</text>}
+        {(i===0||i===points.length-1||year%5===0&&year-first.year>(last.year-first.year)*.2&&last.year-year>(last.year-first.year)*.2)&&<text x={x(year)} y="180" textAnchor="middle">{year}</text>}
       </g>)}
     </svg>
   </div>;

@@ -955,8 +955,12 @@ export function MatchDashboard(){
       if(currentY>=80)setMobileSettingsOpen(false);
     }
     function closeMenu(event:Event){
-      if(event instanceof KeyboardEvent?event.key!=="Escape":(event.target as Element)?.closest?.(".appearance-control"))return;
-      document.querySelector(".appearance-control details[open]")?.removeAttribute("open");
+      if(event instanceof KeyboardEvent&&event.key!=="Escape")return;
+      const target=event.target instanceof Element?event.target:null;
+      if(!target?.closest(".appearance-control")||event instanceof KeyboardEvent)
+        document.querySelector(".appearance-control details[open]")?.removeAttribute("open");
+      if(!target?.closest(".header-controls,.mobile-settings-toggle")||event instanceof KeyboardEvent)
+        setMobileSettingsOpen(false);
     }
     document.addEventListener("pointerdown",closeMenu); document.addEventListener("keydown",closeMenu);
     function handleScroll(){if(!frame)frame=window.requestAnimationFrame(updateMobileHeader);}

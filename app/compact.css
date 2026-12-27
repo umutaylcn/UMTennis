@@ -1,6 +1,41 @@
 /* Web phone layouts. Keep the original desktop portrait and crop rules. */
 .facet-toggle { display: none; }
 
+/* Align both lists with the settings panel, independent of the selected text. */
+@media (max-width: 1000px) {
+  .umt-header .header-controls.mobile-open {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) 1px minmax(0, 3fr);
+    gap: 8px;
+    width: min(272px, 92vw);
+    padding: 6px 10px;
+    right: 4vw;
+  }
+  .header-controls.mobile-open .control-divider { display: block; }
+  .header-controls .control-field { position: static; }
+  .header-controls .control-field > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 8px;
+  }
+  .header-controls .control-field > button[aria-expanded=true] {
+    color: var(--accent);
+    background: var(--shade);
+  }
+  .header-controls .custom-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    top: calc(100% + 5px);
+    width: 100%;
+    max-width: none;
+    max-height: min(55dvh, 100dvh - 135px);
+    overscroll-behavior: contain;
+  }
+  .header-controls .custom-options button { gap: 4px; padding: 8px; min-height: 44px; font-size: 13px; }
+}
+
 @media (max-width: 760px) {
   .site-screen h1:not(.analysis-player-name) { font-size: 30px; }
   .fixture-heading > p { margin: 5px 0 14px; font-size: 12px; line-height: 1.45; }
@@ -98,35 +133,25 @@
   .podium .focus-top strong { margin-top: 5px; font-size: 12px; }
   .podium .focus-top small { font-size: 10px; }
   .podium .fav-mark { top: -48px; bottom: auto; right: 5px; }
-  .standings { gap: 12px; align-items: stretch; }
-  .standings .focus {
-    display: grid;
-    grid-template-columns: 40% minmax(0,1fr);
-    grid-template-rows: 1fr auto;
-    align-items: stretch;
+  /* Search removes the podium, so its players then belong in the table. */
+  .standings { align-items: stretch; }
+  .standings > .focus,
+  .podium + .standings tr:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) { display: none; }
+  .elo-board tbody button { width: 100%; min-height: 44px; }
+  .bio .season-picker > div { width: 100%; overscroll-behavior: contain; }
+  .bio .season-picker button { min-height: 44px; }
+  .bio .court-picker { align-items: stretch; }
+  .bio .court-picker button {
+    flex: 1 1 0;
+    height: auto;
+    min-width: 0;
+    min-height: 48px;
+    align-content: center;
+    overflow-wrap: anywhere;
   }
-  .standings .focus-top { min-height: 76px; height: auto; }
-  .standings .focus-top > span { font-size: 19px; top: 6px; left: 10px; color: #fff; }
-  .standings .focus-top .analysis-player, .standings .focus-top:has(.player-silhouette)::after { display: none; }
-  .standings .focus-top > div:last-child {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-end;
-    gap: 4px;
-    height: 100%;
-    padding: 30px 10px 10px;
-  }
-  .standings .focus-top h2 { width: 100%; font-size: 18px; overflow-wrap: anywhere; }
-  .standings .focus-top strong { margin-top: 0; font-size: 13px; }
-  .standings .focus-top small { font-size: 11px; }
-  .standings .profile-link { grid-column: 1; grid-row: 2; padding: 6px; font-size: 12px; min-height: 40px; }
-  .standings .trend { grid-column: 2; grid-row: 1 / 3; padding: 10px 12px; align-self: center; }
-  .standings .trend h3, .standings .trend p { display: block; float: none; font-size: 11px; }
-  .standings .trend p { margin: 3px 0; }
-  .standings .trend svg { display: block; max-height: 95px; }
-  .standings .trend text { font-size: 18px; }
-  .standings .trend .intermediate-year { display: none; }
+  .bio .form-line { flex-wrap: wrap; gap: 10px 6px; }
+  .bio-tabs { justify-content: space-between; gap: 6px; }
+  .bio-tabs button { min-width: 0; overflow-wrap: anywhere; }
 
   /* Upcoming matches retain both portraits, rankings, time and surface. */
   .fixture-list .fixture-topline { min-height: 25px; padding: 7px 10px 0; font-size: 11px; }
