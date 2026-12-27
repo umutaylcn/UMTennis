@@ -28,10 +28,11 @@ export function Icon({name}:{name:keyof typeof paths}){
 }
 
 export function Wordmark(){
-  return <><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
-    <circle cx="20" cy="20" r="19" fill="#c5fa42"/>
-    <path d="M1 18Q19 19 20 1M20 39Q21 21 39 22" fill="none" stroke="#09201c" strokeWidth="3.5"/>
-  </svg><span>UM<b>Tennis</b></span></>;
+  return <>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src="/assets/umtennis-ball.png" width="35" height="35" alt=""/>
+    <span>UM<b>TENNIS</b></span>
+  </>;
 }
 
 export const studioCopy = {

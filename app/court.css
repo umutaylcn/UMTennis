@@ -286,7 +286,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:540px){
 .umt-header nav .icon{display:block}
 .umt-header .umt-logo{font-size:24px;gap:4px}
-.umt-header .umt-logo svg{width:28px}
+.umt-header .umt-logo img{width:28px;height:28px}
 .umt-header .utility{width:24px}
 .center-line h1:not(.analysis-player-name){font-size:30px}
 .center-line button{font-size:10px;gap:4px}

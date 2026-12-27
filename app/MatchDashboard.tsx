@@ -1096,7 +1096,7 @@ export function MatchDashboard(){
   }
   return <DeskContext.Provider value={{...library,t:words,portrait:rankingPortrait,previous:previousMatches,revision:generated,replay:replayMatch}}><main {...swipe} lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
-      <button className="umt-logo" lang="en" onClick={()=>navigate("matches")} aria-label="UMTennis"><Wordmark/></button>
+      <button className="umt-logo" lang="en" onClick={()=>navigate("matches")} aria-label="UMTENNIS"><Wordmark/></button>
       <nav>{sections.map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}><Icon name={item}/>{item==="model"?words.modelTab:item==="previous"?copy[5]:item==="matches"?t.matches:sectionLabels[language][item]}</button>)}</nav>
       <button className="utility" title={words.elo.search+" (Ctrl K)"} aria-label={words.elo.search} onClick={()=>library.open({kind:"search"})}><Icon name="search"/></button>
       <button className="utility" title={words.saved} aria-label={words.saved} onClick={()=>library.open({kind:"library"})}><Icon name="bookmark"/>{!!(library.saved.length+library.favorites.length)&&<i/>}</button>

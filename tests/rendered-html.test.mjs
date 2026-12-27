@@ -37,17 +37,19 @@ test("server-renders the UMTennis application shell", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>UMTennis.*ATP Match Predictions<\/title>/i);
-  assert.match(html, /UMTennis/);
+  assert.match(html, /<title>UMTENNIS<\/title>/);
+  assert.match(html, /<meta property="og:title" content="UMTENNIS"/);
+  assert.match(html, /<meta name="twitter:title" content="UMTENNIS"/);
+  assert.match(html, /<link rel="icon" href="\/assets\/umtennis-ball\.png"/);
+  assert.match(html, /<img [^>]*src="\/assets\/umtennis-ball\.png"/);
   assert.match(html, /fixture-column is-loading/);
   assert.match(html, /Maçlar yükleniyor|Loading matches/);
   assert.doesNotMatch(html, /vinext-starter|Starter Project/i);
 });
 
 test("loads public match data without waiting for the Python API", async () => {
-  const [dashboard, layout, mobile] = await Promise.all([
+  const [dashboard, mobile] = await Promise.all([
     readFile(new URL("../app/MatchDashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/mobile.css", import.meta.url), "utf8"),
   ]);
 
@@ -76,7 +78,6 @@ test("loads public match data without waiting for the Python API", async () => {
   assert.match(dashboard, /XGBoost/);
   assert.match(dashboard, /Logistic Regression/);
   assert.match(dashboard, /Accuracy by year/i);
-  assert.match(layout, /UMTennis.*ATP Match Predictions/);
 });
 
 test("ships the generated upcoming snapshot as a static asset", async () => {

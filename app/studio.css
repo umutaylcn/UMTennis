@@ -562,7 +562,7 @@ input[type=search]::placeholder {color:var(--muted)}
   .umt-header nav {grid-row:2;grid-column:1/-1;width:100%;gap:0;justify-content:space-between}
   .umt-header nav button {font-size:13px}
   .umt-logo {justify-self:start}
-  .umt-logo svg {width:29px;height:29px}
+  .umt-logo img {width:29px;height:29px}
   .theme-toggle,.mobile-settings-toggle {width:36px;height:36px}
   .header-controls {top:56px;border:1px solid var(--line);z-index:2}
   .feature {height:clamp(380px,100vw,500px);border-radius:16px}

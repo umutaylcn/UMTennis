@@ -1,4 +1,4 @@
-# UMTennis Remastered
+# UMTENNIS
 
 **ATP match predictions powered by leakage-free feature engineering, dual Elo ratings, and an XGBoost-Logistic Regression ensemble.**
 
