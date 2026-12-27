@@ -92,29 +92,20 @@ export function Filters({
     }
   }, [menu]);
   useEffect(() => {
-    if (!expanded && !menu) return;
+    if (!menu) return;
     function dismiss(event: Event) {
       const target = event.target;
       const filters = holder.current;
       if (!filters || !(target instanceof Element)) return;
       if (filters.contains(target) && target.closest(".choice[open], .confidence-range-field.is-open")) return;
       setMenu(null);
-      // Collapse after the tap lands so the content below doesn't move under the finger.
-      if (event.type === "click" && (!filters.contains(target) || target.closest("label"))) {
-        setExpanded(false);
-      }
     }
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (menu) {
-        holder.current?.querySelector<HTMLElement>(
-          ".choice[open] summary, .confidence-range-field.is-open > button"
-        )?.focus({ preventScroll: true });
-        setMenu(null);
-      } else {
-        holder.current?.querySelector<HTMLButtonElement>(".facet-toggle")?.focus();
-        setExpanded(false);
-      }
+      holder.current?.querySelector<HTMLElement>(
+        ".choice[open] summary, .confidence-range-field.is-open > button"
+      )?.focus({ preventScroll: true });
+      setMenu(null);
     }
     document.addEventListener("pointerdown", dismiss, true);
     document.addEventListener("click", dismiss, true);
@@ -126,7 +117,7 @@ export function Filters({
       document.removeEventListener("focusin", dismiss);
       document.removeEventListener("keydown", escape);
     };
-  }, [expanded, menu]);
+  }, [menu]);
   const options = filterOptions(items, f, keys);
   const patch = (part: Partial<Filter>) => change({ ...f, ...part });
   const verdict = (v: string) => h[v as "correct" | "wrong" | "void"];
@@ -159,7 +150,10 @@ export function Filters({
           className="facet-toggle"
           aria-label={t.filters}
           aria-expanded={expanded}
-          onClick={() => setExpanded(open => !open)}
+          onClick={() => {
+            setMenu(null);
+            setExpanded(open => !open);
+          }}
         >
           <Icon name="filters" />{t.filters}
         </button>

@@ -261,9 +261,10 @@ body:has(dialog[open]){overflow:hidden}
 .facets .choice button span{min-width:0}
 .facets .confidence-range-popover{padding:14px;font-size:13px}
 .facets .control-field>button,.choice summary{width:100%;justify-content:space-between;gap:4px;height:40px}
-.facets .control-field .control-label{font-size:10px}
-.facets .control-field b{font-size:11px}
-.facets .control-field i{display:none}
+.facets .control-field>button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;justify-items:start;gap:1px 4px;text-align:left}
+.facets .control-field .control-label{font-size:12px;letter-spacing:0;max-width:100%}
+.facets .control-field b{font-size:10px;color:var(--muted)}
+.facets .control-field i{margin-right:0}
 .only-fav{display:grid;place-items:center;height:40px}
 .score-header{padding:12px;gap:8px}
 .score-header .surface-tag{min-width:0;font-size:11px}
@@ -319,7 +320,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:380px){
 .umt-header{gap:0 5px}
-.choice summary{font-size:10px}
+.choice summary,.facets .control-field .control-label{font-size:10px}
 .tour-grid h2,.track h2{font-size:14px}
 .rail .track{gap:8px;padding:9px}
 .tour-preview .surface-tag .icon{display:none}
@@ -412,8 +413,6 @@ body:has(dialog[open]){overflow:hidden}
 .fixture-list .fixture-player b{bottom:10px;min-height:26px}
 .fixture-list .match-strength>div{font-size:9px}
 .fixture-list .fixture-topline{padding:10px 11px 0}
-.facets .control-field>button{flex-direction:column;justify-content:center;gap:0;height:42px}
-.facets .control-field .control-label{font-size:9px;letter-spacing:0}
 .pair>span,.score-columns span:nth-child(3){grid-template-columns:minmax(0,1fr) 49px 26px}
 .score-row,.score-columns{grid-template-columns:53px minmax(0,1fr) 27px}
 }
