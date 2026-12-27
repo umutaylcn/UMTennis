@@ -13,6 +13,8 @@ export function ConfidenceRange({
   onChange: (value: [number, number]) => void;
 }) {
   const [minimum, maximum] = value;
+  const low = <span data-changed={minimum !== 50}>{minimum}%</span>;
+  const high = <span data-changed={maximum !== 100}>{maximum}%</span>;
   const start = (minimum - 50) * 2;
   const end = (maximum - 50) * 2;
   const popover = (
@@ -22,9 +24,9 @@ export function ConfidenceRange({
       aria-label={label}
     >
       <div className="confidence-range-values">
-        <b>{minimum}%</b>
+        <b>{low}</b>
         <span>—</span>
-        <b>{maximum}%</b>
+        <b>{high}</b>
       </div>
       <div
         className="confidence-range-slider"
@@ -76,9 +78,7 @@ export function ConfidenceRange({
         onClick={toggle}
       >
         <span className="control-label">{label}</span>
-        <b>
-          {minimum}%–{maximum}%
-        </b>
+        <b className="confidence-range-summary">{low}–{high}</b>
         <i aria-hidden="true" />
       </button>
       {open && popover}
