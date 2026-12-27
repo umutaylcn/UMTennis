@@ -3,6 +3,7 @@ import "./globals.css";
 import "./mobile.css";
 import "./studio.css";
 import "./court.css";
+import "./remastered.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://prediction.umtennis.workers.dev"),

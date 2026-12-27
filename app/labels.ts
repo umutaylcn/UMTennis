@@ -19,6 +19,14 @@ const text = {
     "Aktualisieren",
     "Aggiorna",
   ],
+  cumulative: [
+    "Cumulative accuracy",
+    "Birikimli isabet",
+    "Précision cumulée",
+    "Acierto acumulado",
+    "Kumulative Trefferquote",
+    "Precisione cumulativa",
+  ],
   resultStats: [
     "Match stats",
     "Maç istatistikleri",

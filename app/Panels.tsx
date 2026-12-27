@@ -278,6 +278,57 @@ function Box({ m, name }: { m: PlayerMatch; name: string }) {
   );
 }
 
+function SeasonPicker({ seasons, value, choose }: {
+  seasons: string[];
+  value: string;
+  choose: (season: string) => void;
+}) {
+  const { t } = useDesk();
+  const picker = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const node = picker.current!;
+    const outside = (event: Event) => {
+      if (!node.contains(event.target as Node)) node.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && node.open) {
+        event.preventDefault();
+        close();
+      }
+    };
+    node.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      node.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, []);
+  function close() {
+    picker.current!.open = false;
+    picker.current!.querySelector("summary")?.focus({ preventScroll: true });
+  }
+  const label = (y: string) => y === "all" ? t.allSeasons : y;
+  return (
+    <details className="season-picker" ref={picker}>
+      <summary>
+        <Icon name="matches" />
+        <span><small>{t.elo.season}</small>{label(value)}</span>
+        <Icon name="right" />
+      </summary>
+      <div role="group" aria-label={t.elo.season}>
+        {["all", ...seasons].map(y => (
+          <button key={y} aria-pressed={value === y}
+            onClick={() => { choose(y); close(); }}>
+            {label(y)}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function Player({ name }: { name: string }) {
   const { t, previous, portrait, open } = useDesk();
   const { data, failed, stale, retry } = useArchive(),
@@ -403,36 +454,24 @@ function Player({ name }: { name: string }) {
       </aside>
       <section {...swipe}>
         <div className="bio-controls">
-          <select
-            aria-label={t.elo.season}
+          <SeasonPicker
+            seasons={[...new Set(matches.map(matchSeason))].sort().reverse()}
             value={season}
-            onChange={(e) => {
-              year(e.target.value);
+            choose={next => {
+              year(next);
+              if (!historySurfaces(filterHistory(matches, next)).includes(activeCourt)) change("Overall");
               more(20);
             }}
-          >
-            <option value="all">{t.allSeasons}</option>
-            {[...new Set(matches.map(matchSeason))]
-              .sort()
-              .reverse()
-              .map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-          </select>
-          <select
-            aria-label={t.elo.surface}
-            value={activeCourt}
-            onChange={(e) => {
-              change(e.target.value);
-              more(20);
-            }}
-          >
-            {["Overall", ...surfaces].map((s) => (
-              <option key={s} value={s}>
+          />
+          <div className="court-picker" role="group" aria-label={t.elo.surface}>
+            {["Overall", ...surfaces].map(s => (
+              <button key={s} aria-pressed={activeCourt === s} data-court={s}
+                onClick={() => { change(s); more(20); }}>
+                <Icon name={s === "Overall" ? "model" : "court"} />
                 {t.label(s)}
-              </option>
+              </button>
             ))}
-          </select>
+          </div>
         </div>
         {notice}
         <div className="form-line">

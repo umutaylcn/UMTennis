@@ -18,6 +18,7 @@ import {
 import { resultSections, sideStats, fullName, type Result } from "./profile";
 import { Favorite, useDesk } from "./desk";
 import { Icon } from "./Studio";
+import { Accuracy } from "./Accuracy";
 import { ConfidenceRange } from "./Range";
 
 type Controls = { value: Filter; change: Dispatch<SetStateAction<Filter>> };
@@ -363,13 +364,11 @@ export function PreviousMatches({
   const sections = resultSections(filtered);
   return (
     <section className="result-desk">
-      <div className="results-banner">
-        <div>
-          <h1>{t.results}</h1>
-          <p>{t.match.previousIntro}</p>
-        </div>
-        <Track rows={filtered} />
+      <div className="center-line">
+        <h1>{t.results}</h1>
+        <p className="schedule-note">{t.match.previousIntro}</p>
       </div>
+      {status === "ready" && <Accuracy rows={filtered} />}
       <Filters items={matches} value={value} change={change} results />
       {status === "loading" ? (
         <p className="message-card">{t.match.loading}</p>

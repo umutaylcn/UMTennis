@@ -1,0 +1,227 @@
+/* Court markings stay behind the content even on long result pages. */
+.site-screen {
+  isolation: isolate;
+  --wash: #39d99c1c;
+  --blue-wash: #438cea20;
+  --paint: #b5ecff0c;
+  --mist: #9bfed205;
+}
+.site-screen[data-theme=light] {
+  --wash: #50c99532;
+  --blue-wash: #739fc52b;
+  --paint: #24644a10;
+  --mist: #fff3;
+}
+.site-screen::before, .site-screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.site-screen::before {
+  background:
+    radial-gradient(ellipse 65% 78% at 0 0, var(--wash), transparent),
+    radial-gradient(ellipse 62% 92% at 98% 16%, var(--blue-wash), transparent),
+    radial-gradient(ellipse 50% 68% at 92% 102%, var(--wash), transparent),
+    linear-gradient(116deg, transparent 19%, var(--mist) 19% 32%, transparent 32% 71%, var(--mist) 71% 84%, transparent 84%);
+}
+.site-screen::after {
+  background:
+    linear-gradient(116deg, transparent 19%, var(--paint) 19% calc(19% + 2px), transparent calc(19% + 2px) 84%, var(--paint) 84% calc(84% + 2px), transparent calc(84% + 2px)),
+    linear-gradient(26deg, transparent 67%, var(--paint) 67% calc(67% + 2px), transparent calc(67% + 2px)),
+    radial-gradient(var(--paint) .7px, transparent 1px) 0 0 / 7px 7px;
+  mask-image: linear-gradient(90deg, black, #0004 48%, black);
+}
+
+/* A different metal for each place, independent of surface and Elo period. */
+.podium .focus-top:nth-child(1) { --metal: #ffca56; --glow: #f3ae2a; }
+.podium .focus-top:nth-child(2) { --metal: #d2dfed; --glow: #99b7da; }
+.podium .focus-top:nth-child(3) { --metal: #ed9d69; --glow: #ce743d; }
+.podium button.focus-top {
+  border: 2px solid var(--metal);
+  box-shadow: 0 6px 22px -6px color-mix(in srgb, var(--glow) 46%, transparent);
+}
+.podium .focus-top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at left top, color-mix(in srgb, var(--glow) 28%, transparent), transparent 65%);
+  box-shadow: inset 0 0 24px -12px var(--glow);
+}
+.podium .focus-top > span { color: var(--metal); text-shadow: 0 2px 10px #0007; }
+.podium .focus-top:hover {
+  border-color: color-mix(in srgb, var(--metal), white 32%);
+  box-shadow: 0 6px 26px -4px color-mix(in srgb, var(--glow) 65%, transparent);
+}
+[data-theme=light] .podium button.focus-top { border-color: var(--glow); }
+
+/* Results */
+.accuracy {
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 3vw, 52px);
+  padding: 22px clamp(20px, 2.4vw, 40px);
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--accent) 17%, var(--line));
+  background:
+    linear-gradient(115deg, transparent 17%, var(--mist) 17% 19%, transparent 19%),
+    radial-gradient(ellipse 37% 190% at 0 75%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
+    var(--panel);
+  box-shadow: 0 12px 35px -20px #011c2530;
+}
+.hit-rate { flex: 0 0 21%; }
+.hit-rate h2, .hit-mix span, .trend-caption, .trend-dates {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+.hit-rate h2 { text-transform: uppercase; letter-spacing: .115em; color: var(--text); }
+.hit-rate h2 svg { color: var(--accent); }
+.hit-rate strong {
+  display: block;
+  color: var(--accent);
+  font: 800 clamp(66px, 6.6vw, 98px)/.98 var(--display);
+  letter-spacing: .008em;
+  margin: 2px 0 7px;
+}
+.hit-rate em { font: inherit; font-size: .57em; margin-left: .06em; }
+.hit-rate > span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.hit-mix {
+  flex: 1 1 29%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px 10px;
+  margin-left: auto;
+  padding: 10px 0 10px clamp(20px, 2.8vw, 46px);
+  border-left: 1px solid var(--line);
+}
+.hit-rate + .hit-mix { flex-grow: 0; flex-basis: 54%; }
+.hit-mix span { white-space: nowrap; }
+.hit-mix span i { width: 7px; height: 7px; border-radius: 50%; background: var(--result); }
+.hit-mix b { display: block; font: 700 clamp(30px, 2.9vw, 46px)/1.1 var(--display); }
+.mix-bar { grid-column: 1/-1; display: flex; height: 7px; border-radius: 5px; gap: 3px; overflow: hidden; background: var(--line); }
+.mix-bar i { min-width: 3px; background: var(--result); transition: flex-grow .3s; }
+.accuracy-trend { flex: 1 1 45%; min-width: 0; }
+.trend-caption, .trend-dates { justify-content: space-between; }
+.trend-caption { color: var(--text); }
+.trend-caption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trend-caption b { flex: none; color: var(--accent); font-size: 12px; }
+.trend-dates { margin-left: 40px; font-size: 11px; font-weight: 400; }
+.plot { position: relative; height: 76px; margin: 15px 5px 12px 40px; color: var(--accent); }
+.plot > span { position: absolute; width: 100%; border-top: 1px dashed var(--line); font-size: 11px; line-height: 0; color: var(--muted); text-indent: -40px; }
+.plot svg, .plot input { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plot i { position: absolute; height: 100%; border-left: 1px dashed currentColor; }
+.plot b {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 19%, transparent);
+}
+.plot input { opacity: 0; cursor: crosshair; margin: 0; }
+.plot:focus-within { outline: 2px solid var(--hard); outline-offset: 5px; }
+
+/* Player profile */
+.bio-controls { container-type: inline-size; display: grid; grid-template-columns: minmax(152px, max-content) minmax(0,1fr); gap: 12px; align-items: stretch; }
+.season-picker { position: relative; }
+.season-picker summary, .court-picker, .season-picker > div {
+  display: flex;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.season-picker summary {
+  height: 100%;
+  padding: 8px 12px;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.season-picker summary::-webkit-details-marker { display: none; }
+.season-picker summary small { font-weight: 600; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.season-picker summary .icon:first-child { color: var(--accent); }
+.season-picker summary .icon:last-child { margin-left: auto; width: 15px; transform: rotate(90deg); }
+.season-picker[open] summary .icon:last-child { transform: rotate(-90deg); }
+.season-picker[open] summary, .season-picker summary:hover { border-color: var(--accent); }
+.season-picker > div {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  width: min(305px, 100cqw);
+  max-height: min(320px, 45dvh);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 10px;
+  gap: 5px;
+  box-shadow: 0 15px 50px #01081142;
+}
+.season-picker button, .court-picker button { font-size: 13px; font-weight: 600; min-height: 38px; border-radius: 8px; }
+.season-picker button:first-child { grid-column: 1/-1; }
+.season-picker button[aria-pressed=true] { color: var(--bg); background: var(--accent); }
+.season-picker button:hover:not([aria-pressed=true]), .court-picker button:hover { background: var(--raised); color: var(--text); }
+.court-picker { gap: 3px; padding: 4px; }
+.court-picker button {
+  --tone: var(--accent);
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  height: 100%;
+  padding: 4px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.court-picker [data-court=Hard] { --tone: var(--hard); }
+.court-picker [data-court=Clay] { --tone: var(--clay); }
+.court-picker [data-court=Grass] { --tone: var(--grass); }
+.court-picker [data-court=Carpet] { --tone: var(--gold); }
+.court-picker .icon { color: var(--tone); width: 22px; height: 22px; }
+.court-picker button[aria-pressed=true] { background: color-mix(in srgb, var(--tone) 13%, var(--panel)); color: var(--tone); font-weight: 700; }
+
+@media (max-width: 1040px) {
+  .accuracy { gap: 20px; padding: 18px; }
+  .hit-mix { padding-left: 16px; }
+  .hit-mix span { font-size: 11px; gap: 4px; }
+  .trend-caption { font-size: 12px; }
+}
+@media (max-width: 850px) {
+  .accuracy { display: grid; grid-template-columns: auto 1fr; gap: 18px; }
+  .accuracy-trend { grid-column: 1/-1; grid-row: 2; }
+  .hit-mix { width: 100%; }
+  .plot { height: 60px; }
+}
+@media (max-width: 600px), (min-width: 851px) and (max-width: 1070px) {
+  .bio-controls { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .season-picker summary { min-height: 44px; }
+  .season-picker summary span { display: flex; gap: 10px; align-items: center; }
+  .court-picker { flex-wrap: wrap; }
+  .court-picker button { flex-basis: 17%; }
+}
+@media (max-width: 550px) {
+  .accuracy { gap: 14px; padding: 15px; }
+  .hit-rate h2, .hit-rate > span { font-size: 11px; }
+  .result-desk .schedule-note { display: none; }
+  .hit-rate strong { font-size: 52px; }
+  .hit-mix { display: flex; flex-direction: column; gap: 6px; padding-block: 0; }
+  .hit-mix > div { display: flex; justify-content: space-between; align-items: center; }
+  .hit-mix b { font-size: 17px; font-family: Inter,sans-serif; }
+  .hit-mix .mix-bar { display: none; }
+  .trend-caption, .trend-caption b { font-size: 11px; gap: 3px; }
+  .court-picker button { font-size: 11px; }
+}
+@media (max-width: 370px) {
+  .accuracy { padding: 10px; gap: 8px; }
+  .hit-rate strong { font-size: 41px; }
+  .hit-rate h2 { letter-spacing: .04em; font-size: 10px; gap: 3px; }
+  .hit-mix { padding-left: 9px; }
+  .court-picker button { flex-basis: 26%; }
+}

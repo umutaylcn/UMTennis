@@ -8,6 +8,7 @@ import {
   filterOptions,
   emptyFilter,
   stats,
+  accuracyHistory,
 } from "../app/filters.ts";
 import {
   resultSections,
@@ -216,4 +217,21 @@ test("incomplete snapshots are rejected and cannot replace a good cache", async 
   } finally {
     globalThis.caches = original;
   }
+});
+
+test("accuracy timeline groups local match days, ignores defaults and ends at the filtered total", () => {
+  const row = (time, hit) => ({
+    start_time_utc: time, prediction_correct: hit, match_status: hit == null ? "defaulted" : "completed",
+  });
+  const rows = [
+    row("2027-01-01T02:00:00Z", true),
+    row("2026-12-31T23:00:00Z", false),
+    row("2026-12-30T18:00:00Z", true),
+    row("2027-01-02T15:00:00Z", null),
+  ];
+  const series = accuracyHistory(rows, "Europe/Istanbul");
+  assert.deepEqual(series.map(p => p.count), [1, 3]);
+  assert.equal(series[1].accuracy, stats(rows).accuracy);
+  assert.equal(accuracyHistory(rows, "UTC").length, 3);
+  assert.deepEqual(accuracyHistory(rows.slice(-1), "local"), []);
 });

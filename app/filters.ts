@@ -50,6 +50,29 @@ export function stats(matches: Result[]) {
     accuracy: count ? (100 * correct) / count : null,
   };
 }
+// One observation per match day in the viewer's time zone. Group first so
+// simultaneous kick-offs and provider order never change the trend.
+export function accuracyHistory(matches: Result[], zone: string) {
+  const days = new Map<string, { count: number; correct: number }>();
+  for (const match of matches) {
+    if (match.match_status === "defaulted") continue;
+    const date = dateText(match.start_time_utc, "sv-SE", zone, {
+      year: "numeric", month: "2-digit", day: "2-digit",
+    });
+    const group = days.get(date) ?? { count: 0, correct: 0 };
+    group.count++;
+    if (match.prediction_correct) group.correct++;
+    days.set(date, group);
+  }
+  let correct = 0, count = 0;
+  return [...days.keys()].sort().map((date) => {
+    const group = days.get(date)!;
+    correct += group.correct;
+    count += group.count;
+    return { time: Date.parse(date), correct, count, accuracy: (100 * correct) / count };
+  });
+}
+
 export const emptyFilter = {
   query: "",
   tournaments: [] as string[],

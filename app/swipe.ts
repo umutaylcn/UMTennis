@@ -12,7 +12,7 @@ export function useSwipe(onStep: (step: number) => void) {
         touch.clientX < 28 ||
         touch.clientX > window.innerWidth - 28 ||
         (e.target as Element).closest(
-          "select,input,svg,.dayrail,.custom-options,.elo-filter-popover",
+          "select,input,svg,.dayrail,.bio-controls,.custom-options,.elo-filter-popover",
         )
       )
         return;
