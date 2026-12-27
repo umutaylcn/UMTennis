@@ -71,6 +71,7 @@
 .umt-header, .panel-inner > header {
   background: linear-gradient(110deg, var(--panel-light), transparent 42% 58%, var(--panel-light)), var(--card-nav);
 }
+.tour-grid .tour-preview { --card: color-mix(in srgb, var(--panel) 60%, transparent); }
 .tour-grid .tour-preview, .rail .leaders, .elo-board, .standings .focus,
 .model-block, .hero-metrics article, .comparison-spine,
 .drawer, .box-score, .bio aside {

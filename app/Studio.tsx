@@ -70,12 +70,12 @@ export function Poster<T extends Fixture>({match,language,caption,portraits,onOp
       aria-label={[copy[0],match.p1_name,match.p1_season,"vs",match.p2_name,match.p2_season,match.tournament_name,caption].join(" ")}>
       <span className="stadium" aria-hidden="true"/>
       <span className="poster-art" aria-hidden="true">{portraits(match)}</span>
-      <span className="poster-quality" title={sectionLabels[language].strength}><Icon name="rankings"/>{showroomRoundLabel(match.round,language)} <b>★</b> {match.match_strength.toLocaleString(language,{minimumFractionDigits:1})}</span>
       <span className="poster-copy" aria-live="polite">
         {names}
         <span className="poster-meta"><Icon name="rankings"/>{match.tournament_name}<i/><Icon name="court"/>{surfaceLabel(match.surface,language)}</span>
       </span>
       <span className="poster-odds">
+        <span className="poster-quality" title={sectionLabels[language].strength}><Icon name="rankings"/>{showroomRoundLabel(match.round,language)} <b>★</b> {match.match_strength.toLocaleString(language,{minimumFractionDigits:1})}</span>
         {[match.p1_win_probability,match.p2_win_probability].map((value,n)=><span key={n} className={value>.5?"better":""}>{(value*100).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})}%</span>)}
       </span>
     </button>

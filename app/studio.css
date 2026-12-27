@@ -143,7 +143,7 @@ h2 {font-size:23px;font-weight:700;letter-spacing:-.04em}
 .mini .stadium {background:linear-gradient(0deg,#051018 3%,#051018fa 15%,#051018a3 37%,#05101812 65%),var(--court) center/cover}
 .mini .poster-art {width:100%;right:0;mask-image:linear-gradient(#000 40%,transparent 80%)}
 .mini .poster-art .analysis-player {height:100%}
-.mini .poster-copy {top:auto;bottom:16%;left:5%;right:5%;gap:10px;container-type:inline-size}
+.mini .poster-copy {top:auto;bottom:max(16%,calc(4% + 38px));left:5%;right:5%;gap:10px;container-type:inline-size}
 .mini .poster-title {
   display:grid;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
@@ -154,9 +154,10 @@ h2 {font-size:23px;font-weight:700;letter-spacing:-.04em}
 }
 .mini .poster-title>span:last-child {flex-direction:row-reverse;text-align:right}
 .mini .poster-title small {font-size:clamp(9px,3.15cqw,12px);border:0;padding:0}
-.mini .poster-meta {font-size:13px;gap:7px;order:-1}
+.mini .poster-meta {font-size:13px;gap:7px;order:-1;align-self:center;justify-content:center;text-shadow:0 1px 4px #03101e}
 .mini .icon {width:16px}
-.poster-odds {position:absolute;bottom:4%;left:5%;right:5%;display:flex;justify-content:space-between;font-weight:700;font-size:17px}
+.poster-odds {position:absolute;bottom:4%;left:5%;right:5%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-weight:700;font-size:17px}
+.poster-odds>span:last-child {text-align:right}
 .poster-odds .better {color:var(--lime)}
 
 .mini .poster-art {mask-image:linear-gradient(#000 56%,transparent 80%)}

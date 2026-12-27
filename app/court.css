@@ -23,7 +23,8 @@
 .tour-preview h2,.tour-preview ul{margin:0 24px}
 .tour-grid h2,.track h2{font-size:19px;letter-spacing:-.035em;padding:15px 0}
 .tour-grid h2 span,.leaders h2 button,.track h2 button,.dream-section button:not(.poster-scene){font-size:13px}
-.tour-next{background:linear-gradient(85deg,#030e23 0%,#031025ca 28%,#0310250a 84%),url('/backgrounds/tour.png') center 59%/cover;min-height:215px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:13px;padding:26px 5%;color:white}
+.tour-next::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.9;background:linear-gradient(85deg,#030e23 0%,#031025ca 28%,#0310250a 84%),url('/backgrounds/tour.png') center 59%/cover}
+.tour-next{position:relative;isolation:isolate;min-height:215px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:13px;padding:26px 5%;color:white}
 .tour-next>span{color:var(--lime);text-transform:uppercase;font-weight:700;letter-spacing:.13em;font-size:12px}
 .tour-next strong{font:italic 800 clamp(36px,3.7vw,60px)/.95 var(--display);text-transform:uppercase;max-width:66%;text-wrap:balance}
 .tour-next p{font-size:14px;font-weight:600}
@@ -76,7 +77,9 @@
 .analysis-player-name,.analysis-player-name button{font-family:var(--display);text-transform:uppercase}
 .analysis-player-name button:hover{color:var(--lime)}
 .form-dots span{border-radius:50%;line-height:16px;width:16px;aspect-ratio:1}
-.podium{margin:0 0 20px}
+.podium{margin:0 0 20px;align-items:start;--step:clamp(4px,.55vw,9px)}
+.podium .focus-top:nth-child(2){order:-1;margin-top:var(--step)}
+.podium .focus-top:nth-child(3){margin-top:calc(2 * var(--step))}
 .podium button.focus-top{height:clamp(180px,16vw,240px);min-height:0;border-radius:var(--radius);text-align:left;border:1px solid var(--line);display:block}
 .podium .focus-top>span{font-size:48px;color:#ddd}
 .podium .focus-top h2{font-size:clamp(23px,2vw,33px)}
@@ -341,7 +344,7 @@ body:has(dialog[open]){overflow:hidden}
 .threshold-plot{display:grid;gap:12px;margin:18px 0;color:var(--muted);font-size:13px}
 .threshold-plot i{display:block;height:6px;background:var(--accent);border-radius:4px;margin-top:5px;transition:width .25s}
 .threshold-plot div+div i{background:var(--hard)}
-.poster-quality{position:absolute;display:flex;align-items:center;gap:6px;background:#08101cbf;padding:5px 10px;border-radius:8px;font-size:12px;top:4%;left:4%;font-weight:700}
+.poster-quality{grid-area:1/2;display:flex;align-items:center;gap:6px;background:#08101cbf;border:1px solid #ffffff29;padding:4px 10px;border-radius:8px;font-size:12px;white-space:nowrap;font-weight:700}
 .poster-quality :is(b,.icon){color:#ffd062}
 .poster-quality b{margin-left:5px;font-size:15px}
 .elo-board tr:has([data-current=true]){background:var(--shade)}

@@ -71,9 +71,10 @@
   .facets > :is(.choice, .control-field, .only-fav) { flex: 0 0 calc(50% - 4px); }
   .facets[data-expanded=false] > :is(.choice, .control-field, .only-fav) { display: none; }
 
-  /* Reserve a separate top line for the event and rating, above the faces. */
+  /* Keep the event above the portraits and the rating between the odds. */
   [data-view=showroom] .fixture-list, .dream-grid, [data-view=matches] .fixture-list { gap: 12px; }
   .poster.mini {
+    --court-opacity: .98;
     height: clamp(174px, 48vw, 209px);
     aspect-ratio: auto;
     border-radius: 15px;
@@ -81,22 +82,18 @@
   .mini .poster-scene::after {
     background: linear-gradient(#03101edb, transparent 26% 48%, #03101ec9 78%, #03101ef5);
   }
-  .mini .poster-copy { inset: 0 4% 34px; justify-content: flex-end; }
+  .mini .poster-copy { inset: 0 4% 37px; justify-content: flex-end; }
   .mini .poster-meta {
     position: absolute;
     top: 9px;
     left: 0;
-    right: 88px;
+    right: 0;
     font-size: 11px;
     gap: 5px;
     line-height: 1.2;
   }
   .mini .poster-meta i { margin: 0; }
   .mini .poster-quality {
-    top: 6px;
-    left: auto;
-    right: 3%;
-    z-index: 1;
     font-size: 11px;
     padding: 2px 6px;
     gap: 4px;
@@ -116,7 +113,7 @@
   }
   .mini .poster-art .analysis-player:has(img[src$="sinner-paris-2025.webp"]) { top: 6%; height: 112%; }
 
-  /* The top three share a baseline, regardless of name length. */
+  /* Keep podium cards the same size so only the rank sets their offset. */
   .elo-ranking-heading .eyebrow { display: none; }
   .elo-panel { margin-top: 12px; }
   .elo-controls { margin-bottom: 12px; gap: 8px; }
