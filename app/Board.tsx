@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
@@ -82,6 +83,7 @@ export function Filters({
   const { t, keys } = useDesk(),
     h = t.history;
   const holder = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     function outside(e: Event) {
       if (
@@ -117,7 +119,7 @@ export function Filters({
   if (f.favorites) chips.push([t.favorites, { favorites: false }]);
   return (
     <div className="facet-wrap" ref={holder}>
-      <div className="facets">
+      <div className="facets" data-expanded={expanded}>
         <label>
           <Icon name="search" />
           <input
@@ -128,6 +130,15 @@ export function Filters({
             aria-label={h.search}
           />
         </label>
+        <button
+          type="button"
+          className="facet-toggle"
+          aria-label={t.filters}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(open => !open)}
+        >
+          <Icon name="filters" />{t.filters}
+        </button>
         <Choices
           title={h.tournament}
           selected={f.tournaments}

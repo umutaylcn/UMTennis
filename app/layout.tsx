@@ -4,6 +4,7 @@ import "./mobile.css";
 import "./studio.css";
 import "./court.css";
 import "./remastered.css";
+import "./compact.css";
 
 const siteName = "UMTENNIS";
 const logo = "/assets/umtennis-ball.png";

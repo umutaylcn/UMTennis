@@ -1,0 +1,192 @@
+/* Web phone layouts. Keep the original desktop portrait and crop rules. */
+.facet-toggle { display: none; }
+
+@media (max-width: 760px) {
+  .site-screen h1:not(.analysis-player-name) { font-size: 30px; }
+  .fixture-heading > p { margin: 5px 0 14px; font-size: 12px; line-height: 1.45; }
+  .dayrail button { min-height: 48px; padding: 6px 17px; font-size: 14px; }
+  .facet-wrap { margin-block: 12px; }
+  .facets { display: flex; }
+  .facets label { min-width: 0; flex: 1 0 51%; height: 44px; padding: 0 10px; gap: 6px; }
+  .facets input::placeholder { text-overflow: ellipsis; }
+  .facet-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 12px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .facet-toggle[aria-expanded=true] { color: var(--accent); border-color: currentColor; }
+  .facets > :is(.choice, .control-field, .only-fav) { flex: 0 0 calc(50% - 4px); }
+  .facets[data-expanded=false] > :is(.choice, .control-field, .only-fav) { display: none; }
+
+  /* Reserve a separate top line for the event and rating, above the faces. */
+  [data-view=showroom] .fixture-list, .dream-grid, [data-view=matches] .fixture-list { gap: 12px; }
+  .poster.mini {
+    height: clamp(174px, 48vw, 209px);
+    aspect-ratio: auto;
+    border-radius: 15px;
+  }
+  .mini .poster-scene::after {
+    background: linear-gradient(#03101edb, transparent 26% 48%, #03101ec9 78%, #03101ef5);
+  }
+  .mini .poster-copy { inset: 0 4% 34px; justify-content: flex-end; }
+  .mini .poster-meta {
+    position: absolute;
+    top: 9px;
+    left: 0;
+    right: 88px;
+    font-size: 11px;
+    gap: 5px;
+    line-height: 1.2;
+  }
+  .mini .poster-meta i { margin: 0; }
+  .mini .poster-quality {
+    top: 6px;
+    left: auto;
+    right: 3%;
+    z-index: 1;
+    font-size: 11px;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .mini .poster-quality b { font-size: 12px; }
+  .mini .icon { width: 13px; height: 14px; flex-shrink: 0; }
+  .mini .poster-title { font-size: min(8cqw, 29px); }
+  .mini .poster-odds { inset: auto 4% 8px; font-size: 17px; }
+  .mini .poster-art { mask-image: linear-gradient(black 57%, transparent 87%); }
+  .mini .poster-art .analysis-player { top: 19%; width: 50%; height: 105%; }
+  /* A wide stance and high serves need different framing in a short card. */
+  .mini .poster-art .analysis-player:has(.showroom-portrait-bounded) { top: 43%; height: 64%; }
+  .mini .poster-art .analysis-player:has(img[src$="alexander-zverev.png"]) { top: 24%; }
+  .mini .poster-art .analysis-player:has(img[src$="ruud-davis-cup-2017.webp"]) { top: 25%; }
+  .mini .poster-art .analysis-player:has(img[src$="fritz-wimbledon-2025.webp"]) {
+    top: -20%; height: 135%; width: 60%;
+  }
+  .mini .poster-art .analysis-player:has(img[src$="sinner-paris-2025.webp"]) { top: 6%; height: 112%; }
+
+  /* The top three share a baseline, regardless of name length. */
+  .elo-ranking-heading .eyebrow { display: none; }
+  .elo-panel { margin-top: 12px; }
+  .elo-controls { margin-bottom: 12px; gap: 8px; }
+  .elo-filter summary { min-height: 46px; padding: 6px 10px; gap: 1px 4px; }
+  .elo-filter-title { font-size: 11px; }
+  .podium { margin-bottom: 12px; }
+  .podium button.focus-top { height: clamp(137px, 38vw, 168px); border-radius: 13px; }
+  .podium .focus-top > span { font-size: 20px; top: 5px; left: 6px; }
+  .podium .focus-top .analysis-player { width: 134%; right: -17%; top: 8%; height: 109%; }
+  .podium .focus-top .analysis-player:has(img[src$="carlos-alcaraz.png"]) { top: 15%; }
+  .podium .focus-top:has(.player-silhouette)::after {
+    content: attr(data-monogram);
+    inset: 20% 0 auto;
+    text-align: center;
+    font-size: 50px;
+    color: #ffffff91;
+  }
+  .podium .focus-top > div:last-child {
+    background: linear-gradient(transparent, #040e1bde 48%, #04101bf7);
+    text-align: center;
+    padding: 29px 3px 8px;
+    line-height: 1;
+  }
+  .podium .focus-top h2 { font-size: clamp(15px, 4.4vw, 20px); overflow-wrap: anywhere; text-wrap: balance; }
+  .podium .focus-top strong { margin-top: 5px; font-size: 12px; }
+  .podium .focus-top small { font-size: 10px; }
+  .podium .fav-mark { top: -48px; bottom: auto; right: 5px; }
+  .standings { gap: 12px; align-items: stretch; }
+  .standings .focus {
+    display: grid;
+    grid-template-columns: 40% minmax(0,1fr);
+    grid-template-rows: 1fr auto;
+    align-items: stretch;
+  }
+  .standings .focus-top { min-height: 76px; height: auto; }
+  .standings .focus-top > span { font-size: 19px; top: 6px; left: 10px; color: #fff; }
+  .standings .focus-top .analysis-player, .standings .focus-top:has(.player-silhouette)::after { display: none; }
+  .standings .focus-top > div:last-child {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    gap: 4px;
+    height: 100%;
+    padding: 30px 10px 10px;
+  }
+  .standings .focus-top h2 { width: 100%; font-size: 18px; overflow-wrap: anywhere; }
+  .standings .focus-top strong { margin-top: 0; font-size: 13px; }
+  .standings .focus-top small { font-size: 11px; }
+  .standings .profile-link { grid-column: 1; grid-row: 2; padding: 6px; font-size: 12px; min-height: 40px; }
+  .standings .trend { grid-column: 2; grid-row: 1 / 3; padding: 10px 12px; align-self: center; }
+  .standings .trend h3, .standings .trend p { display: block; float: none; font-size: 11px; }
+  .standings .trend p { margin: 3px 0; }
+  .standings .trend svg { display: block; max-height: 95px; }
+  .standings .trend text { font-size: 18px; }
+  .standings .trend .intermediate-year { display: none; }
+
+  /* Upcoming matches retain both portraits, rankings, time and surface. */
+  .fixture-list .fixture-topline { min-height: 25px; padding: 7px 10px 0; font-size: 11px; }
+  .fixture-list .fixture-mainline, .fixture-list .fixture-player { min-height: 96px; height: 96px; }
+  .fixture-list .fixture-art { height: 81px; width: 50%; }
+  .fixture-list .fixture-art .analysis-photo-zone { scale: .25; top: -8%; }
+  .fixture-list .fixture-art:has(img[src$="carlos-alcaraz.png"]) .analysis-photo-zone { top: 0; }
+  .fixture-list .fixture-probability, .fixture-list .right .fixture-probability {
+    margin-top: 24px;
+    font-size: clamp(18px, 5.5vw, 24px);
+  }
+  .fixture-list .versus { top: 21px; font-size: 13px; gap: 3px; }
+  .fixture-list .match-strength > div { font-size: 9px; }
+  .fixture-list .fixture-player b { min-height: 0; bottom: 6px; padding-inline: 4px; font-size: 12px; }
+  .fixture-list .fixture-footer { padding: 4px; font-size: 11px; }
+
+  /* Keep the favorite button beside a wrapping name, clear of the portrait. */
+  .analysis-stage .analysis-player-name {
+    display: grid;
+    grid-template-columns: minmax(0, auto) 30px;
+    justify-content: center;
+    align-items: center;
+    align-content: start;
+    font-size: clamp(19px, 5.15vw, 29px);
+    margin: 10px 6px 0;
+  }
+  .analysis-player-name .fav-action { width: 30px; font-size: 22px; }
+  .analysis-player-name button:first-child { min-width: 0; text-wrap: balance; }
+  .analysis-stage .analysis-player-season { grid-column: 1 / -1; margin-top: 1px; }
+  /* Match the portrait width to the height of the analysis stage. */
+  .analysis-stage .analysis-player .analysis-photo-zone .portrait-shell {
+    max-width: clamp(180px, 32vw, 204px);
+    margin-inline: auto;
+  }
+  .analysis-stage .analysis-player .analysis-photo-zone .portrait-shell:not(.showroom-portrait) {
+    inset: 11% 0 clamp(21%, 330px - 59vw, 30%);
+  }
+  .analysis-stage .showroom-portrait-bounded img { translate: 0 min(-60px, 50vw - 256px); }
+  .analysis-stage .analysis-player .analysis-photo-zone .showroom-portrait:has(img[src$="fritz-wimbledon-2025.webp"]) {
+    mask-image: linear-gradient(transparent, black 12% 49%, transparent 84%);
+  }
+  .analysis-stage .showroom-portrait img[src$="fritz-wimbledon-2025.webp"] {
+    scale: 1.16;
+    translate: 0 -5%;
+  }
+}
+
+@media (max-width: 550px) {
+  .accuracy { gap: 10px; padding: 13px; }
+  .hit-rate strong { font-size: clamp(50px, 16.8vw, 74px); white-space: nowrap; }
+  .hit-rate strong[data-perfect=true] { font-size: min(14vw, 62px); }
+  .hit-rate span { font-size: 11px; }
+  .hit-mix { gap: 5px; padding-left: 10px; }
+  .hit-mix > div { flex-wrap: wrap; }
+  .hit-mix span { font-size: 11px; gap: 4px; }
+  .hit-mix b { font-size: 18px; }
+  .accuracy .plot { height: 50px; margin-block: 11px; }
+}
+
+@media (max-width: 365px) {
+  .facet-toggle { width: 44px; font-size: 0; gap: 0; justify-content: center; }
+  .podium .focus-top small { font-size: 9px; }
+}

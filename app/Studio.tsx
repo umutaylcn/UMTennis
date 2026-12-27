@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { showroomRoundLabel, sectionLabels, surfaceLabel, type Language } from "./view-labels";
 
 const paths = {
+  filters:"M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
   bookmark:"M6 3h12v18l-6-4-6 4z",
   star:"M12 2l3 6.6 7 .9-5.2 5 .9 7-5.7-3.4-5.7 3.4.9-7L2 9.5l7-.9Z",
   close:"M6 6l12 12M18 6L6 18",
