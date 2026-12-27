@@ -17,20 +17,21 @@
     radial-gradient(ellipse 37% 190% at 0 75%, var(--lead-light), transparent);
 }
 .site-screen[data-theme=light] {
-  --bg: #e5f2eb;
-  --panel: #f6fbf8;
-  --raised: #d6ecdf;
-  --line: #c6ded2;
-  --nav: #ecf8f1;
-  --muted: #425e53;
-  --wash: #37c78855;
-  --blue-wash: #53bfa43d;
-  --paint: #16755416;
-  --mist: #ffffff36;
-  --panel-light: #41c98922;
-  --panel-edge: #4fba9d13;
-  --lead-light: #45c98c42;
-  --lead-border: #9ccbb8;
+  --bg: #edf4f3;
+  --panel: #fafcfb;
+  --raised: #e1ede9;
+  --line: #d4e1df;
+  --nav: #f6f9f9;
+  --muted: #485e5b;
+  /* Keep a cool mint base between the two green corner lights. */
+  --wash: #2ac88838, transparent 73%;
+  --blue-wash: #85acce2b;
+  --paint: #31695e10;
+  --mist: #ffffff30;
+  --panel-light: #3ac58811;
+  --panel-edge: #729db409;
+  --lead-light: #36bd812d;
+  --lead-border: #bdd9cf;
 }
 .site-screen::before, .site-screen::after {
   content: "";
