@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {useSwipe} from "./swipe";
+import {menuScrollRef} from "./menuScroll";
 import {ComparisonRow} from "./ComparisonRow";
 import {DayRail,Filters,PreviousMatches,Track,schedule} from "./Board";
 import {DeskContext,Favorite,Bookmark,useLibrary,useStored} from "./desk";
@@ -728,7 +729,7 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
   },[]);
   return <div className={`control-field ${className} ${open?"is-open":""}`} ref={root}>
     <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(current=>!current)}>{className==="language-field"?<Icon name="globe"/>:className==="timezone-field"?<Icon name="clock"/>:null}<span className="control-label">{label}</span><b>{selected.label}</b><i aria-hidden="true"/></button>
-    {open&&<div className="custom-options" role="listbox" aria-label={label}>{options.map(option=><button type="button" role="option" aria-selected={option.value===value} className={option.value===value?"selected":""} key={option.value} onClick={()=>{onChange(option.value);setOpen(false);}}><span>{option.label}</span>{option.value===value&&<b>✓</b>}</button>)}</div>}
+    {open&&<div ref={menuScrollRef} className="custom-options" role="listbox" aria-label={label}>{options.map(option=><button type="button" role="option" aria-selected={option.value===value} className={option.value===value?"selected":""} key={option.value} onClick={()=>{onChange(option.value);setOpen(false);}}><span>{option.label}</span>{option.value===value&&<b>✓</b>}</button>)}</div>}
   </div>;
 }
 

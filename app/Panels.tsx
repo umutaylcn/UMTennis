@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSwipe } from "./swipe";
+import { menuScrollRef } from "./menuScroll";
 import { History, useArchive } from "./EloArchive";
 import { Favorite, useDesk, type Panel } from "./desk";
 import { Icon } from "./Studio";
@@ -317,7 +318,7 @@ function SeasonPicker({ seasons, value, choose }: {
         <span><small>{t.elo.season}</small>{label(value)}</span>
         <Icon name="right" />
       </summary>
-      <div role="group" aria-label={t.elo.season}>
+      <div ref={menuScrollRef} role="group" aria-label={t.elo.season}>
         {["all", ...seasons].map(y => (
           <button key={y} aria-pressed={value === y}
             onClick={() => { choose(y); close(); }}>

@@ -21,6 +21,7 @@ import { Favorite, useDesk } from "./desk";
 import { Icon } from "./Studio";
 import { Accuracy } from "./Accuracy";
 import { ConfidenceRange } from "./Range";
+import { menuScrollRef } from "./menuScroll";
 
 type Controls = { value: Filter; change: Dispatch<SetStateAction<Filter>> };
 function Choices({
@@ -59,7 +60,7 @@ function Choices({
         {selected.length > 0 && <b>{selected.length}</b>}
         <i />
       </summary>
-      <div>
+      <div ref={menuScrollRef}>
         {Array.from(new Set([...options, ...selected])).map((v) => (
           <button
             key={v}

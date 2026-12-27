@@ -7,6 +7,7 @@ import {archiveFeed} from "./archive";
 import {useDesk,Favorite} from "./desk";
 import {playerKey} from "./profile";
 import { matchesSearch } from "./search";
+import { menuScrollRef } from "./menuScroll";
 import { surfaceLabel, type Language } from "./view-labels";
 
 const dimensions = ["Overall", "Hard", "Clay", "Grass"] as const;
@@ -172,7 +173,7 @@ function RankingFilter({title,value,surface=false,groups,onChange}:{
       <span className="elo-filter-title">{title}</span>
       <strong>{chosen}</strong><i aria-hidden="true"/>
     </summary>
-    <div className="elo-filter-popover">
+    <div ref={menuScrollRef} className="elo-filter-popover">
       {groups.map((group,index)=><div className={group.title?"elo-filter-years":"elo-filter-options"} key={index}>
         {group.title&&<div className="elo-filter-caption">{group.title}</div>}
         {group.options.map(option=><button type="button" key={option.value} aria-pressed={option.value===value}
