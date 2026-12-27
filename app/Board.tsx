@@ -187,6 +187,7 @@ export function Filters({
         <ConfidenceRange
           {...control("confidence")}
           label={h.confidence}
+          compactLabel={t.lang === "tr" ? "GÜVEN" : undefined}
           value={[f.low, f.high]}
           onChange={([low, high]) => patch({ low, high })}
         />
