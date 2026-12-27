@@ -372,7 +372,8 @@ body:has(dialog[open]){overflow:hidden}
 .dayrail b{display:block;font-size:11px;letter-spacing:.05em;margin:0;color:var(--muted)}
 .dayrail button[aria-pressed=true]{background:linear-gradient(transparent,var(--shade));border-color:var(--accent)}
 .dayrail button:hover{color:var(--accent)}
-.fixture-list .fixture-row{padding:0;isolation:isolate;--medal:#c3cfdd;--accent:var(--lime);--muted:#d3ddeb;--text:#fff;--line:#ffffff50;background:linear-gradient(#040c19ed,#040c1969 39%,#040c19ef 93%),var(--court) center/cover;color:white}
+.fixture-list .fixture-row{padding:0;isolation:isolate;--medal:#c3cfdd;--accent:var(--lime);--muted:#d3ddeb;--text:#fff;--line:#ffffff50;background:transparent;color:white}
+.fixture-list .fixture-row::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:var(--court-opacity);background:linear-gradient(#040c19ed,#040c1969 39%,#040c19ef 93%),var(--court) center/cover}
 .fixture-list .fixture-row:hover{border-color:var(--grass)}
 .fixture-list .fixture-row.round-f{--medal:#ffcf6c}
 .fixture-list .fixture-row.round-sf{--medal:#e5eef9}

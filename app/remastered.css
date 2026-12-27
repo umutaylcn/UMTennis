@@ -7,14 +7,17 @@
   --mist: #9bfed205;
   --panel-light: #40dfaa12;
   --panel-edge: #5caeff0a;
+  /* Only the card fills transmit the court. Text and player cutouts stay solid. */
+  --card: color-mix(in srgb, var(--panel) 80%, transparent);
+  --card-inset: color-mix(in srgb, var(--bg) 80%, transparent);
+  --card-nav: color-mix(in srgb, var(--nav) 80%, transparent);
+  --court-opacity: .8;
   --lead-light: color-mix(in srgb, var(--accent) 14%, transparent);
   --lead-border: color-mix(in srgb, var(--accent) 17%, var(--line));
   --panel-art:
     radial-gradient(ellipse 72% 280px at 0 0, var(--panel-light), transparent),
     radial-gradient(ellipse 84% 260px at 100% 100%, var(--panel-edge), transparent);
-  --lead-art:
-    linear-gradient(115deg, transparent 17%, var(--mist) 17% 19%, transparent 19%),
-    radial-gradient(ellipse 37% 190% at 0 75%, var(--lead-light), transparent);
+  --lead-art: radial-gradient(ellipse 37% 190% at 0 75%, var(--lead-light), transparent);
 }
 .site-screen[data-theme=light] {
   --bg: #edf4f3;
@@ -40,8 +43,9 @@
   z-index: -1;
   pointer-events: none;
 }
-.site-screen::before {
-  background:
+/* Dialogs share the court backdrop without showing the underlying page's text. */
+.site-screen::before, .desk-panel {
+  background-image:
     radial-gradient(ellipse 65% 78% at 0 0, var(--wash), transparent),
     radial-gradient(ellipse 62% 92% at 98% 16%, var(--blue-wash), transparent),
     radial-gradient(ellipse 50% 68% at 92% 102%, var(--wash), transparent),
@@ -55,30 +59,41 @@
   mask-image: linear-gradient(90deg, black, #0004 48%, black);
 }
 
-/* Keep the court visible across wide panels without tinting photos or data marks. */
+/* Soften underlying edges behind percentages and sticky bars. */
+.umt-header, .panel-inner > header, .score-header,
+.accuracy, .rail .track, .hero-metrics article:first-child {
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
 .umt-header, .panel-inner > header {
-  background: linear-gradient(110deg, var(--panel-light), transparent 42% 58%, var(--panel-light)), var(--nav);
+  background: linear-gradient(110deg, var(--panel-light), transparent 42% 58%, var(--panel-light)), var(--card-nav);
 }
 .tour-grid .tour-preview, .rail .leaders, .elo-board, .standings .focus,
 .model-block, .hero-metrics article, .comparison-spine,
-.desk-panel, .bio aside {
-  background-image: var(--panel-art);
+.drawer, .box-score, .bio aside {
+  background: var(--panel-art), var(--card);
 }
-.bio {
-  background:
-    linear-gradient(116deg, transparent 72%, var(--mist) 72% 84%, transparent 84%),
-    var(--panel-art), var(--bg);
+.score-group, .facets label, .choice summary, .facets .control-field > button,
+.only-fav, .elo-filter summary {
+  background-color: var(--card);
 }
+.model-node, .calibration-card, .elo-board-toolbar input, .drawer input {
+  background-color: var(--card-inset);
+}
+.hero-metrics, .bio { background: transparent; }
+.hero-metrics article { box-shadow: 0 0 0 1px var(--line); }
+.desk-panel { background-color: var(--bg); background-attachment: local; }
+.bio > section { background: var(--panel-art), var(--card-inset); }
 .rail .track, .hero-metrics article:first-child {
-  background: var(--lead-art), var(--panel);
+  background: var(--lead-art), var(--card);
 }
 .rail .track { border-color: var(--lead-border); }
 [data-theme=light] .last-event {
-  background: var(--lead-art), var(--panel);
+  background: var(--lead-art), var(--card);
   box-shadow: inset 0 0 0 1px var(--lead-border);
 }
 .score-header {
-  background: linear-gradient(110deg, var(--panel-light), transparent 76%), var(--panel);
+  background: linear-gradient(110deg, var(--panel-light), transparent 76%), var(--card);
 }
 
 /* A different metal for each place, independent of surface and Elo period. */
@@ -90,11 +105,7 @@
   box-shadow: 0 6px 22px -6px color-mix(in srgb, var(--glow) 46%, transparent);
 }
 .podium .focus-top::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at left top, color-mix(in srgb, var(--glow) 28%, transparent), transparent 65%);
+  --metal-light: radial-gradient(ellipse at left top, color-mix(in srgb, var(--glow) 28%, transparent), transparent 65%);
   box-shadow: inset 0 0 24px -12px var(--glow);
 }
 .podium .focus-top > span { color: var(--metal); text-shadow: 0 2px 10px #0007; }
@@ -112,7 +123,7 @@
   padding: 22px clamp(20px, 2.4vw, 40px);
   border-radius: var(--radius);
   border: 1px solid var(--lead-border);
-  background: var(--lead-art), var(--panel);
+  background: var(--lead-art), var(--card);
   box-shadow: 0 12px 35px -20px #011c2530;
 }
 .hit-rate { flex: 0 0 21%; }
@@ -178,7 +189,7 @@
 .season-picker summary, .court-picker, .season-picker > div {
   display: flex;
   align-items: center;
-  background: var(--panel);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 13px;
 }
@@ -197,6 +208,7 @@
 .season-picker[open] summary .icon:last-child { transform: rotate(-90deg); }
 .season-picker[open] summary, .season-picker summary:hover { border-color: var(--accent); }
 .season-picker > div {
+  background: var(--panel);
   position: absolute;
   z-index: 3;
   top: calc(100% + 6px);
