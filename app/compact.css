@@ -25,13 +25,16 @@
     background: var(--shade);
   }
   .header-controls .custom-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     top: calc(100% + 5px);
     width: 100%;
     max-width: none;
     max-height: min(55dvh, 100dvh - 135px);
+    overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  .header-controls .language-field .custom-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .header-controls .custom-options button { gap: 4px; padding: 8px; min-height: 44px; font-size: 13px; }
 }
