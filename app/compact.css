@@ -1,7 +1,7 @@
 /* Web phone layouts. Keep the original desktop portrait and crop rules. */
 .facet-toggle { display: none; }
 
-/* Align both lists with the settings panel, independent of the selected text. */
+/* Each dropdown is anchored to its own control in the settings panel. */
 @media (max-width: 1000px) {
   .umt-header .header-controls.mobile-open {
     display: grid;
@@ -12,7 +12,6 @@
     right: 4vw;
   }
   .header-controls.mobile-open .control-divider { display: block; }
-  .header-controls .control-field { position: static; }
   .header-controls .control-field > button {
     width: 100%;
     justify-content: center;
@@ -25,16 +24,12 @@
     background: var(--shade);
   }
   .header-controls .custom-options {
-    top: calc(100% + 5px);
+    top: calc(100% + 12px);
     width: 100%;
     max-width: none;
     max-height: min(55dvh, 100dvh - 135px);
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-  .header-controls .language-field .custom-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .header-controls .custom-options button { gap: 4px; padding: 8px; min-height: 44px; font-size: 13px; }
 }
