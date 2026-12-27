@@ -126,7 +126,7 @@
   box-shadow:
     0 3px 6px #091e3026,
     0 7px 19px -5px color-mix(in srgb, var(--cast) 45%, transparent);
-  transition: border-color .2s, box-shadow .22s, translate .22s;
+  transition: border-color .2s, box-shadow .22s;
 }
 [data-theme=light] .podium .focus-top::before { transition: box-shadow .22s; }
 [data-theme=light] .podium .focus-top:is(:focus-visible, :active) {
@@ -274,13 +274,13 @@
 .court-picker .icon { color: var(--tone); width: 22px; height: 22px; }
 .court-picker button[aria-pressed=true] { background: color-mix(in srgb, var(--tone) 13%, var(--panel)); color: var(--tone); font-weight: 700; }
 
-/* Keep stationary panels grounded. Only actionable cards lift. */
+/* Light-theme panel shadows and pointer feedback. */
 [data-theme=light] :is(
   .tour-grid .tour-preview, .rail .leaders, .rail .track, .accuracy, .score-group,
   .elo-board, .standings .focus, .hero-metrics, .model-block, .analysis-stage,
   .comparison-spine, .box-score, .bio aside, .bio > section, .poster, .fixture-list .fixture-row
 ) { box-shadow: var(--panel-shadow); }
-[data-theme=light] .poster { transition: box-shadow .22s, translate .22s; }
+[data-theme=light] .poster { transition: box-shadow .22s; }
 [data-theme=light] :is(.elo-board tbody tr, .facets label) {
   transition: background-color .18s, border-color .18s, box-shadow .18s;
 }
@@ -313,9 +313,6 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-theme=light] :is(.podium button.focus-top, .poster):hover { translate: 0 -3px; }
 }
 
 @media (max-width: 1040px) {
