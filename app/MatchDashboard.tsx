@@ -929,7 +929,7 @@ export function MatchDashboard(){
   const retryLabel={tr:"Tekrar dene",en:"Try again",fr:"Réessayer",es:"Reintentar",de:"Erneut versuchen",it:"Riprova"}[language];
   const estimateLabel={tr:"Tahmini ilerleme",en:"Estimated progress",fr:"Progression estimée",es:"Progreso estimado",de:"Geschätzter Fortschritt",it:"Avanzamento stimato"}[language];
   const loadingPercent=Math.min(95,Math.round(95*(1-Math.exp(-loadingElapsed/48))));
-  const availableMatches=useMemo(()=>status==="ready"?visibleUpcomingMatches(matches,[],nowMs):[],[matches,status,nowMs]);
+  const availableMatches=useMemo(()=>status==="ready"?visibleUpcomingMatches(matches,previousMatches,nowMs):[],[matches,previousMatches,status,nowMs]);
   const primeMatch=isShowroom&&selection!=null?primeMatchesById.get(selection):undefined;
   const match=view==="matches"&&selection!=null?availableMatches.find(m=>m.match_id===selection):undefined;
   const savedMatch=view==="matches"&&replayId?(library.saved.find(p=>identity(p)===replayId)??(snapshotMatch&&identity(snapshotMatch)===replayId?snapshotMatch:undefined)):undefined;
@@ -1030,7 +1030,9 @@ export function MatchDashboard(){
     void load();
     window.addEventListener("online",load);
     return ()=>{previousRequested.current=false;controller.abort();window.removeEventListener("online",load)};
-  },[previousAttempt]);
+  // The exporter stamps both match feeds together. Re-read results when
+  // polling detects a publication, not on every one-minute clock tick.
+  },[previousAttempt,generated]);
   function retryUpcoming(){setStatus("loading");setLoadingElapsed(0);setLoadAttempt(current=>current+1);}
   function retryPrevious(){previousRequested.current=false;setPreviousStatus(old=>old==="ready"?old:"loading");setPreviousAttempt(current=>current+1);}
   function formatStart(value:string){const locale:Record<Language,string>={en:"en-GB",tr:"tr-TR",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT"};return new Intl.DateTimeFormat(locale[language],{timeZone:timezone==="local"?undefined:timezone,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
@@ -1092,7 +1094,7 @@ export function MatchDashboard(){
     if(primeMatchesById.has(m.match_id))visit("showroom",m);
     else visit("matches",undefined,identity(m));
   }
-  return <DeskContext.Provider value={{...library,t:words,portrait:rankingPortrait,previous:previousMatches,replay:replayMatch}}><main {...swipe} lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
+  return <DeskContext.Provider value={{...library,t:words,portrait:rankingPortrait,previous:previousMatches,revision:generated,replay:replayMatch}}><main {...swipe} lang={language} data-theme={theme} data-view={view} className={`site-screen surface-${surfaceClass}`}>
     <header className={`umt-header${mobileNavHidden?" mobile-nav-hidden":""}`}>
       <button className="umt-logo" lang="en" onClick={()=>navigate("matches")} aria-label="UMTennis"><Wordmark/></button>
       <nav>{sections.map(item=><button key={item} className={view===item?"active":""} aria-current={view===item?"page":undefined} type="button" onClick={()=>navigate(item)}><Icon name={item}/>{item==="model"?words.modelTab:item==="previous"?copy[5]:item==="matches"?t.matches:sectionLabels[language][item]}</button>)}</nav>

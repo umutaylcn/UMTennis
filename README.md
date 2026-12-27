@@ -1,4 +1,4 @@
-# UMTennis
+# UMTennis Remastered
 
 **ATP match predictions powered by leakage-free feature engineering, dual Elo ratings, and an XGBoost-Logistic Regression ensemble.**
 
@@ -85,7 +85,15 @@ pnpm exec wrangler dev --local --config dist/server/wrangler.json --no-bundle --
 
 ### Historical data
 
-The profile archive is a static copy of the UMTennis mobile profile snapshot split into 64 JSON files by normalized player key. Only the requested shard is downloaded and only that player's block is decompressed. The snapshot is independent of the three public feeds. New results are merged in memory. A box score is attached only when the players, surface, event, date window and outcome agree. The identity correction is restricted to the matching November 2026 Elo snapshot. Ratings and predictions are never recomputed in the browser.
+The profile archive keeps the historical mobile baseline and refreshes recent results from the reconciled singles backfill and annual CSVs during each data update. The exporter updates both players, replaces corrected statistics, and only rewrites affected files among 64 shards keyed by normalized player name. Only the requested shard is downloaded and only that player's block is decompressed. Prediction results are also merged in memory. Matches without a prior prediction appear in profiles only. A box score is attached only when the players, surface, event, date window and outcome agree. The identity correction is restricted to the matching November 2026 Elo snapshot. Ratings and predictions are never recomputed in the browser.
+
+Before publishing, run the following from the web repository with Python and pandas in the local data environment. The first command is part of the normal update pipeline. The second checks freshness without writing. The live Worker is named `prediction` on the `umtennis.workers.dev` subdomain. Use `--name prediction` with the fresh `dist/server/wrangler.json` after the build tests pass. Publish changed files under `public/history/` alongside the three feeds. Keep all annual CSVs starting in 2026. The year in the cumulative backfill filename identifies the historical cutoff.
+
+```sh
+python scripts/export_profile_history.py --data ../backend-service/data
+python scripts/export_profile_history.py --data ../backend-service/data --check
+python -m pytest tests/test_profile_export.py
+```
 
 Historical sources include [Jeff Sackmann's ATP data](https://github.com/JeffSackmann/tennis_atp) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the [Aneeshers archive](https://github.com/Aneeshers/tennis-sackmann-archive). See [player photo sources](PLAYER_PHOTO_SOURCES.md) for image credits.
 

@@ -129,7 +129,9 @@ export async function historyFor(key: string, signal?: AbortSignal) {
   const path = historyShard(key);
   const { data } = await snapshot(
     path,
-    () => fetch(path, { signal }),
+    () => fetch(path, { cache: "no-cache", signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000) }),
     (rows: Snapshot) => {
       if (
         !Object.keys(rows).length ||

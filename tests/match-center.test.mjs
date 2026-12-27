@@ -77,6 +77,29 @@ test("box scores supplement compatible results without replacing outcomes", () =
   const m = results[0];
   assert.equal(resultDetails({ ...m, winner_sets: 99 }, raw).match.lines, null);
 });
+test("new results reach both profiles before the detailed history is updated", () => {
+  const row = {
+    ...results[0],
+    start_time_utc: "2027-01-05T12:00:00Z",
+    actual_played_at_utc: "2027-01-05T12:00:00Z",
+    match_id: 99999999,
+    p1_name: "Player One", p2_name: "Player Two",
+    actual_side: "p2", actual_winner: "Player Two", actual_loser: "Player One",
+    predicted_side: "p1", predicted_winner: "Player One",
+    p1_win_probability: 0.65, p2_win_probability: 0.35, confidence: 0.65,
+    match_status: "completed", prediction_correct: false,
+    winner_sets: 2, loser_sets: 1,
+  };
+  for (const name of [row.p1_name, row.p2_name]) {
+    const list = playerMatches(name, [row, row], {});
+    assert.equal(list.length, 1);
+    assert.equal(list[0].won, name === row.p2_name);
+    assert.equal(list[0].model.pick, row.p1_name);
+    assert.equal(list[0].model.verdict, "wrong");
+    assert.equal(list[0].lines, null);
+    assert.equal(filterHistory(list, "2027").length, 1);
+  }
+});
 test("multiple rounds and tournaments intersect with surface and confidence", () => {
   const input = [
     {

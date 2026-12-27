@@ -23,6 +23,7 @@ import translations from "./labels.json";
 type Portrait = (name:string)=>ReactNode;
 
 export function useArchive(){
+  const {revision}=useDesk();
   const [stale,setStale]=useState(false);
   const [data,setData] = useState<Archive|null>(null);
   const [failed,setFailed] = useState(false);
@@ -31,11 +32,13 @@ export function useArchive(){
   useEffect(()=>{
     const request=new AbortController();
     const url="/data/elo-archive.json";
-    snapshot(url,()=>fetch(url,{signal:request.signal}),ratings,request.signal)
-      .then(({data,stale})=>{if(!request.signal.aborted){setStale(stale);setData(archiveFeed(data));}})
-      .catch(()=>{if(!request.signal.aborted)setFailed(true);});
-    return ()=>request.abort();
-  },[attempt]);
+    const load=()=>snapshot(url,()=>fetch(url,{cache:"no-store",signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)])}),ratings,request.signal)
+      .then(({data,stale})=>{if(!request.signal.aborted){setFailed(false);setStale(stale);setData(archiveFeed(data));}})
+      .catch(()=>{if(!request.signal.aborted){setFailed(true);setStale(true);}});
+    void load();
+    window.addEventListener("online",load);
+    return ()=>{request.abort();window.removeEventListener("online",load);};
+  },[attempt,revision]);
   return {data,failed,stale,retry:()=>{setFailed(false);setAttempt(attempt+1);}};
 }
 

@@ -169,18 +169,24 @@ function Finder() {
   );
 }
 function useHistory(name: string) {
+  const { revision } = useDesk();
   const [index, set] = useState<Snapshot | null>(null);
   const [failed, fail] = useState(false),
     [attempt, retry] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
     historyFor(playerKey(name), ctrl.signal)
-      .then(set)
+      .then(rows => {
+        if (!ctrl.signal.aborted) {
+          fail(false);
+          set(rows);
+        }
+      })
       .catch(() => {
         if (!ctrl.signal.aborted) fail(true);
       });
     return () => ctrl.abort();
-  }, [name, attempt]);
+  }, [name, attempt, revision]);
   const { t } = useDesk();
   const notice = failed ? (
     <button

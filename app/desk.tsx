@@ -118,6 +118,7 @@ type Desk = ReturnType<typeof useLibrary> & {
   t: Copy;
   portrait: (n: string) => ReactNode;
   previous: Result[];
+  revision: string;
   replay: (m: Prediction) => void;
 };
 export const DeskContext = createContext<Desk | null>(null);

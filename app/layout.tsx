@@ -5,17 +5,17 @@ import "./studio.css";
 import "./court.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "UMTennis — ATP Match Predictions",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://prediction.umtennis.workers.dev"),
+  title: "UMTennis Remastered — ATP Match Predictions",
   description: "Upcoming ATP matches, UMTennis Elo rankings and leakage-free pre-match win probabilities.",
   openGraph: {
-    title: "UMTennis — ATP Match Predictions",
+    title: "UMTennis Remastered — ATP Match Predictions",
     description: "ATP match predictions powered by Elo, surface form and machine learning.",
     images: ["/og.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "UMTennis — ATP Match Predictions",
+    title: "UMTennis Remastered — ATP Match Predictions",
     description: "ATP match predictions powered by Elo, surface form and machine learning.",
     images: ["/og.png"],
   },
