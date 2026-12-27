@@ -1,44 +1,25 @@
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 export function ConfidenceRange({
+  open,
+  toggle,
   label,
   value,
   onChange,
 }: {
+  open: boolean;
+  toggle: () => void;
   label: string;
   value: [number, number];
   onChange: (value: [number, number]) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const popoverRoot = useRef<HTMLDivElement>(null);
   const [minimum, maximum] = value;
   const start = (minimum - 50) * 2;
   const end = (maximum - 50) * 2;
-  useEffect(() => {
-    function close(event: PointerEvent) {
-      if (
-        root.current &&
-        !root.current.contains(event.target as Node) &&
-        !popoverRoot.current?.contains(event.target as Node)
-      )
-        setOpen(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, []);
   const popover = (
     <div
       className="confidence-range-popover"
       role="dialog"
       aria-label={label}
-      ref={popoverRoot}
     >
       <div className="confidence-range-values">
         <b>{minimum}%</b>
@@ -87,13 +68,12 @@ export function ConfidenceRange({
   return (
     <div
       className={`control-field confidence-range-field ${open ? "is-open" : ""}`}
-      ref={root}
     >
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggle}
       >
         <span className="control-label">{label}</span>
         <b>

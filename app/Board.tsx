@@ -24,13 +24,18 @@ import { ConfidenceRange } from "./Range";
 import { menuScrollRef } from "./menuScroll";
 
 type Controls = { value: Filter; change: Dispatch<SetStateAction<Filter>> };
+type FilterMenu = "tournament" | "surface" | "round" | "confidence" | "result";
 function Choices({
+  open,
+  toggle,
   title,
   options,
   selected,
   label,
   choose,
 }: {
+  open: boolean;
+  toggle: () => void;
   title: string;
   options: string[];
   selected: string[];
@@ -38,22 +43,12 @@ function Choices({
   choose: (v: string) => void;
 }) {
   return (
-    <details
-      className="choice"
-      onToggle={(e) => {
-        const el = e.currentTarget;
-        if (el.open)
-          el.parentElement
-            ?.querySelectorAll<HTMLDetailsElement>("details[open]")
-            .forEach((d) => {
-              if (d !== el) d.open = false;
-            });
-      }}
-    >
+    <details className="choice" open={open}>
       <summary
         aria-disabled={!options.length && !selected.length}
         onClick={(e) => {
-          if (!options.length && !selected.length) e.preventDefault();
+          e.preventDefault();
+          if (options.length || selected.length) toggle();
         }}
       >
         {title}
@@ -85,25 +80,53 @@ export function Filters({
     h = t.history;
   const holder = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [menu, setMenu] = useState<FilterMenu | null>(null);
+  const control = (name: FilterMenu) => ({
+    open: menu === name,
+    toggle: () => setMenu(current => current === name ? null : name),
+  });
   useEffect(() => {
-    function outside(e: Event) {
-      if (
-        e instanceof KeyboardEvent
-          ? e.key !== "Escape"
-          : holder.current?.contains(e.target as Node)
-      )
-        return;
-      holder.current
-        ?.querySelectorAll<HTMLDetailsElement>("details[open]")
-        .forEach((d) => (d.open = false));
+    if (menu && window.matchMedia("(max-width: 760px)").matches) {
+      holder.current?.querySelector(".choice[open] > div, .confidence-range-popover")
+        ?.scrollIntoView({ block: "nearest" });
     }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", outside);
+  }, [menu]);
+  useEffect(() => {
+    if (!expanded && !menu) return;
+    function dismiss(event: Event) {
+      const target = event.target;
+      const filters = holder.current;
+      if (!filters || !(target instanceof Element)) return;
+      if (filters.contains(target) && target.closest(".choice[open], .confidence-range-field.is-open")) return;
+      setMenu(null);
+      // Collapse after the tap lands so the content below doesn't move under the finger.
+      if (event.type === "click" && (!filters.contains(target) || target.closest("label"))) {
+        setExpanded(false);
+      }
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (menu) {
+        holder.current?.querySelector<HTMLElement>(
+          ".choice[open] summary, .confidence-range-field.is-open > button"
+        )?.focus({ preventScroll: true });
+        setMenu(null);
+      } else {
+        holder.current?.querySelector<HTMLButtonElement>(".facet-toggle")?.focus();
+        setExpanded(false);
+      }
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("click", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", outside);
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("click", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
     };
-  }, []);
+  }, [expanded, menu]);
   const options = filterOptions(items, f, keys);
   const patch = (part: Partial<Filter>) => change({ ...f, ...part });
   const verdict = (v: string) => h[v as "correct" | "wrong" | "void"];
@@ -119,8 +142,8 @@ export function Filters({
   if (f.result) chips.push([verdict(f.result), { result: "" }]);
   if (f.favorites) chips.push([t.favorites, { favorites: false }]);
   return (
-    <div className="facet-wrap" ref={holder}>
-      <div className="facets" data-expanded={expanded}>
+    <div className="facet-wrap">
+      <div className="facets" ref={holder} data-expanded={expanded}>
         <label>
           <Icon name="search" />
           <input
@@ -141,6 +164,7 @@ export function Filters({
           <Icon name="filters" />{t.filters}
         </button>
         <Choices
+          {...control("tournament")}
           title={h.tournament}
           selected={f.tournaments}
           options={options.tournaments}
@@ -148,13 +172,18 @@ export function Filters({
           choose={(v) => patch({ tournaments: toggleOption(f.tournaments, v) })}
         />
         <Choices
+          {...control("surface")}
           title={t.elo.surface}
           selected={f.surface ? [f.surface] : []}
           options={options.surfaces}
           label={t.label}
-          choose={(v) => patch({ surface: f.surface === v ? "" : v })}
+          choose={(v) => {
+            patch({ surface: f.surface === v ? "" : v });
+            setMenu(null);
+          }}
         />
         <Choices
+          {...control("round")}
           title={h.round}
           selected={f.rounds}
           options={options.rounds}
@@ -162,17 +191,22 @@ export function Filters({
           choose={(v) => patch({ rounds: toggleOption(f.rounds, v) })}
         />
         <ConfidenceRange
+          {...control("confidence")}
           label={h.confidence}
           value={[f.low, f.high]}
           onChange={([low, high]) => patch({ low, high })}
         />
         {results && (
           <Choices
+            {...control("result")}
             title={h.result}
             selected={f.result ? [f.result] : []}
             options={options.results}
             label={verdict}
-            choose={(v) => patch({ result: f.result === v ? "" : v })}
+            choose={(v) => {
+              patch({ result: f.result === v ? "" : v });
+              setMenu(null);
+            }}
           />
         )}
         {(keys.length > 0 || f.favorites) && (

@@ -20,11 +20,13 @@
 .rail{display:grid;gap:var(--gap);grid-template-rows:auto 1fr}
 .rail>section,.score-group{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding-inline:24px}
 .tour-grid .tour-preview{padding:0;overflow:hidden;display:flex;flex-direction:column}
-.tour-preview h2,.tour-preview ul{margin:0 24px}
-.tour-grid h2,.track h2{font-size:19px;letter-spacing:-.035em;padding:15px 0}
+.tour-preview h2,.tour-preview ul{margin:0;padding-inline:24px}
+.tour-grid h2,.track h2{font-size:19px;letter-spacing:-.035em;padding-block:15px}
 .tour-grid h2 span,.leaders h2 button,.track h2 button,.dream-section button:not(.poster-scene){font-size:13px}
-.tour-next::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.9;background:linear-gradient(85deg,#030e23 0%,#031025ca 28%,#0310250a 84%),url('/backgrounds/tour.png') center 59%/cover}
-.tour-next{position:relative;isolation:isolate;min-height:215px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:13px;padding:26px 5%;color:white}
+.tour-next::before,.tour-next::after{content:"";position:absolute;inset:0;z-index:-1}
+.tour-next::before{opacity:.56;background:url('/backgrounds/tour.png') center 59%/cover}
+.tour-next::after{background:linear-gradient(85deg,#041329cf,#04132994 40%,transparent 76%)}
+.tour-next{position:relative;isolation:isolate;min-height:215px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:13px;padding:26px 5%;color:white;text-shadow:0 1px 5px #03102599}
 .tour-next>span{color:var(--lime);text-transform:uppercase;font-weight:700;letter-spacing:.13em;font-size:12px}
 .tour-next strong{font:italic 800 clamp(36px,3.7vw,60px)/.95 var(--display);text-transform:uppercase;max-width:66%;text-wrap:balance}
 .tour-next p{font-size:14px;font-weight:600}
@@ -216,7 +218,7 @@ body:has(dialog[open]){overflow:hidden}
 .tour-grid h2,.track h2{font-size:16px}
 .tour-grid .leaders li{gap:6px;font-size:13px}
 .distribution{gap:6px}
-.tour-preview h2,.tour-preview ul{margin-inline:16px}
+.tour-preview h2,.tour-preview ul{padding-inline:16px}
 .match-detail .match-kicker{margin:8px auto;max-width:100%;justify-content:center}
 .facets .control-field>button,.choice summary{padding-inline:10px}
 .podium .focus-top>span{font-size:32px}
@@ -253,8 +255,11 @@ body:has(dialog[open]){overflow:hidden}
 .facet-wrap{margin-block:14px}
 .facets{display:grid;grid-template-columns:1fr 1fr;position:relative}
 .facets label{grid-column:1/-1}
-.facets .choice,.facets .control-field{position:static}
-.facets .choice>div,.facets .confidence-range-popover{top:100%;width:100%;left:0;max-width:100%}
+.facets .choice,.facets .control-field{min-width:0}
+.facets .choice>div,.facets .confidence-range-popover{top:calc(100% + 5px);width:100%;min-width:0;max-width:none;max-height:min(320px,45dvh);scroll-margin-bottom:12px;overscroll-behavior:contain}
+.facets .choice button{padding:9px 6px;font-size:13px;min-height:40px;gap:4px;overflow-wrap:anywhere}
+.facets .choice button span{min-width:0}
+.facets .confidence-range-popover{padding:14px;font-size:13px}
 .facets .control-field>button,.choice summary{width:100%;justify-content:space-between;gap:4px;height:40px}
 .facets .control-field .control-label{font-size:10px}
 .facets .control-field b{font-size:11px}
@@ -291,7 +296,7 @@ body:has(dialog[open]){overflow:hidden}
 .center-line button{font-size:10px;gap:4px}
 .tour-next{min-height:166px}
 .tour-next p{font-size:12px}
-.tour-preview h2,.tour-preview ul{margin-inline:12px}
+.tour-preview h2,.tour-preview ul{padding-inline:12px}
 .tour-preview li{font-size:13px}
 .rail .track{padding:12px;gap:12px}
 .distribution{font-size:11px}
