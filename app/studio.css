@@ -143,9 +143,17 @@ h2 {font-size:23px;font-weight:700;letter-spacing:-.04em}
 .mini .stadium {background:linear-gradient(0deg,#051018 3%,#051018fa 15%,#051018a3 37%,#05101812 65%),var(--court) center/cover}
 .mini .poster-art {width:100%;right:0;mask-image:linear-gradient(#000 40%,transparent 80%)}
 .mini .poster-art .analysis-player {height:100%}
-.mini .poster-copy {top:auto;bottom:16%;left:5%;gap:10px}
-.mini .poster-title {display:flex;gap:.2em;font-size:clamp(25px,2.4vw,38px)}
-.mini .poster-title small {font-size:12px;border:0;padding:0}
+.mini .poster-copy {top:auto;bottom:16%;left:5%;right:5%;gap:10px;container-type:inline-size}
+.mini .poster-title {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  width:100%;
+  gap:.2em;
+  font-size:min(8.7cqw,38px);
+}
+.mini .poster-title>span:last-child {flex-direction:row-reverse;text-align:right}
+.mini .poster-title small {font-size:clamp(9px,3.15cqw,12px);border:0;padding:0}
 .mini .poster-meta {font-size:13px;gap:7px;order:-1}
 .mini .icon {width:16px}
 .poster-odds {position:absolute;bottom:4%;left:5%;right:5%;display:flex;justify-content:space-between;font-weight:700;font-size:17px}
@@ -464,8 +472,6 @@ input[type=search]::placeholder {color:var(--muted)}
   .feature .poster-title {font-size:6.5vw}
   .feature .poster-art .analysis-player {height:126%}
   .feature .poster-art .analysis-player:has(.showroom-portrait-bounded) {top:-8%}
-  .mini .poster-title {font-size:2.4vw}
-  .mini .poster-title small {font-size:10px}
   .analysis-stage {--spine-width:43vw}
   .comparison-spine {padding-inline:16px}
   .form-dots span {font-size:9px}
@@ -495,8 +501,6 @@ input[type=search]::placeholder {color:var(--muted)}
   .leaders h2 button {font-size:12px}
   .tour-grid li {font-size:14px}
   .tour-preview time {min-width:40px;padding-right:10px}
-  .mini .poster-title {font-size:3.6vw}
-  .mini .poster-title small {font-size:12px}
   [data-view=showroom] .fixture-list {grid-template-columns:repeat(2,minmax(0,1fr))}
   .feature {height:355px}
   .poster-label {font-size:11px;gap:6px}
@@ -588,8 +592,6 @@ input[type=search]::placeholder {color:var(--muted)}
   .fixture-heading .schedule-note {margin:16px 0;font-size:13px}
   [data-view=showroom] .fixture-list {grid-template-columns:minmax(0,1fr)}
   .mini {aspect-ratio:1.26;max-height:405px}
-  .mini .poster-title {font-size:clamp(26px,7vw,43px)}
-  .mini .poster-title small {font-size:12px}
   .mini .poster-art .analysis-player {height:95%}
   .elo-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .elo-filter summary {display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:9px 13px;font-size:13px;height:100%}
@@ -698,8 +700,6 @@ input[type=search]::placeholder {color:var(--muted)}
   .feature .poster-title {font-size:7.6vw}
   .feature .poster-label {font-size:10px}
   .action {padding-inline:12px}
-  .mini .poster-title {font-size:6.5vw}
-  .mini .poster-title small {font-size:10px}
   .tour-grid>section {padding-inline:12px}
   .tour-grid h2 {font-size:16px;gap:6px}
   .form-dots {gap:1px}

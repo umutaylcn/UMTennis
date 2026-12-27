@@ -217,8 +217,6 @@ body:has(dialog[open]){overflow:hidden}
 .match-detail .match-kicker{margin:8px auto;max-width:100%;justify-content:center}
 .facets .control-field>button,.choice summary{padding-inline:10px}
 .podium .focus-top>span{font-size:32px}
-.dream-grid .mini .poster-title{font-size:2.4vw}
-.dream-grid .mini .poster-title small{font-size:9px}
 .score-row,.score-columns{grid-template-columns:10% 7% minmax(0,1fr) 17% 16px;padding-inline:14px}
 .bio{grid-template-columns:40% 1fr}
 .bio .focus-top h2{font-size:28px}
@@ -240,8 +238,6 @@ body:has(dialog[open]){overflow:hidden}
 .center-line{flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .center-line .schedule-note{width:100%;order:3;padding:0;border:none}
 .dream-grid{grid-template-columns:1fr}
-.dream-grid .mini .poster-title{font-size:clamp(24px,7vw,40px)}
-.dream-grid .mini .poster-title small{font-size:12px}
 .dream-section>div:first-child{flex-wrap:wrap;gap:8px}
 .dream-section h2{font-size:25px}
 .dream-section>div>span{order:3;width:100%;font-size:12px}

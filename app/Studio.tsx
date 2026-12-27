@@ -61,7 +61,8 @@ export function Poster<T extends Fixture>({match,language,caption,portraits,onOp
   const length=Math.max(title(match.p1_name).length,title(match.p2_name).length+2);
   const names=<span lang="en" className={length>14?"poster-title longest":length>10?"poster-title long":"poster-title"}>
     <span>{title(match.p1_name)} {match.p1_season&&<small>{match.p1_season}</small>}</span>
-    <span><i>vs</i> {title(match.p2_name)} {match.p2_season&&<small>{match.p2_season}</small>}</span>
+    <i>vs</i>
+    <span>{title(match.p2_name)} {match.p2_season&&<small>{match.p2_season}</small>}</span>
   </span>;
   return <article className="poster mini" data-surface={court}>
     <button className="poster-scene" type="button" onClick={()=>onOpen(match)} key={match.match_id}
