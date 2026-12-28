@@ -3,6 +3,14 @@ import type { Language as Lang } from "./view-labels";
 import type { Match } from "./MatchDashboard";
 import { dateText } from "./filters";
 const text = {
+  searchHint: [
+    "Player or tournament",
+    "Oyuncu veya turnuva",
+    "Joueur ou tournoi",
+    "Jugador o torneo",
+    "Spieler oder Turnier",
+    "Giocatore o torneo",
+  ],
   center: [
     "Match center",
     "Maç merkezi",
@@ -39,8 +47,8 @@ const text = {
   playerStats: [
     "Stats",
     "İstatistikler",
-    "Stats",
-    "Datos",
+    "Statistiques",
+    "Estadísticas",
     "Statistik",
     "Statistiche",
   ],
@@ -79,10 +87,10 @@ const text = {
   group: [
     "Group stage",
     "Grup aşaması",
-    "Poules",
+    "Phase de poules",
     "Fase de grupos",
     "Gruppenphase",
-    "Gironi",
+    "Fase a gironi",
   ],
   latest: [
     "Last recorded round",
@@ -134,12 +142,12 @@ const text = {
   ],
   carpet: ["Carpet", "Halı", "Moquette", "Moqueta", "Teppich", "Sintetico"],
   recordScope: [
-    "Includes only available singles results. Historical dates refer to the tournament month.",
-    "Yalnızca kayıtlı tekler maçlarını içerir. Eski kayıtlarda turnuvanın başladığı ay gösterilir.",
-    "Seuls les simples disponibles sont inclus. Les dates historiques indiquent le mois du tournoi.",
-    "Solo incluye individuales disponibles. Las fechas históricas indican el mes del torneo.",
-    "Nur erfasste Einzel. Ältere Daten zeigen den Turniermonat.",
-    "Solo singolari disponibili. Le date storiche indicano il mese del torneo.",
+    "Only recorded singles matches are included. Older records show the month the tournament began.",
+    "Yalnızca kayıtlı tekler maçları dahildir. Eski kayıtlarda turnuvanın başladığı ay gösterilir.",
+    "Seuls les matchs de simple répertoriés sont inclus. Les anciens résultats indiquent le mois de début du tournoi.",
+    "Solo se incluyen partidos individuales registrados. Los resultados antiguos indican el mes en que comenzó el torneo.",
+    "Nur erfasste Einzelmatches sind enthalten. Bei älteren Ergebnissen wird der Monat des Turnierbeginns angezeigt.",
+    "Sono incluse solo le partite di singolare registrate. Per i risultati meno recenti è indicato il mese di inizio del torneo.",
   ],
   winRate: [
     "Win rate",
@@ -150,36 +158,36 @@ const text = {
     "Percentuale di vittorie",
   ],
   perMatch: [
-    "Match averages",
-    "Maç ortalamaları",
+    "Averages per match",
+    "Maç başına ortalamalar",
     "Moyennes par match",
     "Promedios por partido",
-    "Schnitt pro Match",
+    "Durchschnitt pro Match",
     "Medie per partita",
   ],
   sampleNote: [
-    "Each average uses completed matches with that statistic. The count appears in parentheses.",
+    "Each average uses completed matches with that statistic. The number of matches is in parentheses.",
     "Her ortalama yalnızca o verinin bulunduğu tamamlanmış maçları kapsar. Parantez içinde maç sayısı gösterilir.",
-    "Chaque moyenne inclut les matchs terminés avec la statistique disponible. Leur nombre figure entre parenthèses.",
-    "Cada promedio incluye partidos completados con ese dato. La cantidad figura entre paréntesis.",
-    "Durchschnitte basieren auf beendeten Spielen mit dem jeweiligen Wert. Die Anzahl steht in Klammern.",
-    "Ogni media usa le partite concluse con quel dato. Il numero è tra parentesi.",
+    "Chaque moyenne repose sur les matchs terminés pour lesquels la statistique est disponible. Leur nombre figure entre parenthèses.",
+    "Cada promedio se calcula con los partidos terminados que incluyen ese dato. El número de partidos aparece entre paréntesis.",
+    "Jeder Durchschnitt basiert auf abgeschlossenen Matches mit dem jeweiligen Wert. Die Anzahl der Matches steht in Klammern.",
+    "Ogni media considera solo le partite concluse per le quali il dato è disponibile. Il numero di partite è tra parentesi.",
   ],
   seasonBest: [
-    "Best season snapshot",
-    "En yüksek sezon kaydı",
-    "Meilleur relevé saisonnier",
-    "Mejor registro de temporada",
-    "Bester Saisonwert",
-    "Miglior dato stagionale",
+    "Highest season-end Elo",
+    "En yüksek sezon sonu Elo puanı",
+    "Meilleur Elo de fin de saison",
+    "Mejor Elo al cierre de temporada",
+    "Höchster Saisonendwert",
+    "Miglior Elo a fine stagione",
   ],
   seasonNote: [
-    "The archive has no match peak for these surfaces. These are the highest season snapshots, including the latest available season.",
-    "Bu kategorilerde maç sonrası zirve kaydı yok. Son sezon dahil arşivdeki en yüksek sezon değerleri gösteriliyor.",
-    "Aucun pic après match disponible. Voici les meilleurs relevés par saison, saison en cours comprise.",
-    "No hay pico tras partido. Se muestran los mejores registros por temporada, incluida la última.",
-    "Keine Höchstwerte nach Spielen vorhanden. Hier stehen die besten Saisonstände einschließlich der letzten Saison.",
-    "Picchi dopo la partita non disponibili. Sono mostrati i migliori valori stagionali, inclusa l’ultima stagione.",
+    "Post-match peaks are unavailable for these surfaces. We show the highest season-end rating or the latest rating if the season is ongoing.",
+    "Bu zeminlerde maç sonrası zirve puanı yok. Sezon sonu puanları ve devam eden sezonun son puanı arasından en yükseği gösterilir.",
+    "Le record après match est indisponible sur ces surfaces. Le meilleur Elo de fin de saison est affiché, en tenant compte du dernier score de la saison en cours.",
+    "No hay máximos tras cada partido para estas superficies. Se muestra el mayor Elo de fin de temporada, incluido el último valor de la temporada en curso.",
+    "Für diese Beläge fehlen die Höchstwerte nach einzelnen Matches. Angezeigt wird der höchste Saisonendwert unter Einbeziehung des aktuellen Saisonstands.",
+    "Per queste superfici non sono disponibili i massimi dopo ogni partita. Viene mostrato il valore più alto tra quelli di fine stagione e l’ultimo della stagione in corso.",
   ],
   acesTotal: ["Aces", "Ace", "Aces", "Aces", "Asse", "Ace"],
   faultsTotal: [
@@ -273,9 +281,9 @@ const text = {
   settings: [
     "Settings",
     "Ayarlar",
-    "Réglages",
+    "Paramètres",
     "Ajustes",
-    "Optionen",
+    "Einstellungen",
     "Impostazioni",
   ],
   language: ["Language", "Dil", "Langue", "Idioma", "Sprache", "Lingua"],
@@ -287,7 +295,14 @@ const text = {
     "Zeitzone",
     "Fuso orario",
   ],
-  local: ["Device", "Cihaz", "Appareil", "Dispositivo", "Gerät", "Dispositivo"],
+  local: [
+    "Device time",
+    "Cihaz saati",
+    "Heure locale",
+    "Hora local",
+    "Ortszeit",
+    "Ora locale",
+  ],
   next: [
     "Up next",
     "Sıradaki",
@@ -308,9 +323,9 @@ const text = {
     "Match analysis",
     "Maç analizi",
     "Analyse du match",
-    "Análisis",
+    "Análisis del partido",
     "Matchanalyse",
-    "Analisi",
+    "Analisi della partita",
   ],
   filters: ["Filters", "Filtreler", "Filtres", "Filtros", "Filter", "Filtri"],
   all: ["All", "Tümü", "Tous", "Todos", "Alle", "Tutti"],
@@ -334,18 +349,18 @@ const text = {
   save: [
     "Save match",
     "Maçı kaydet",
-    "Enregistrer",
-    "Guardar",
-    "Speichern",
-    "Salva",
+    "Enregistrer le match",
+    "Guardar partido",
+    "Match speichern",
+    "Salva partita",
   ],
   remove: ["Remove", "Kaldır", "Supprimer", "Quitar", "Entfernen", "Elimina"],
   add: [
-    "Favorite player",
+    "Add to favorites",
     "Favorilere ekle",
     "Ajouter aux favoris",
     "Añadir a favoritos",
-    "Favorit hinzufügen",
+    "Zu Favoriten hinzufügen",
     "Aggiungi ai preferiti",
   ],
   cache: [
@@ -366,25 +381,25 @@ const text = {
   ],
   about: [
     "Model details",
-    "Model detayları",
-    "Le modèle",
-    "El modelo",
+    "Model ayrıntıları",
+    "Détails du modèle",
+    "Detalles del modelo",
     "Modelldetails",
-    "Il modello",
+    "Dettagli del modello",
   ],
   track: [
-    "Track record",
+    "Prediction record",
     "Tahmin geçmişi",
-    "Bilan",
-    "Historial",
-    "Bilanz",
-    "Storico",
+    "Bilan des pronostics",
+    "Historial de pronósticos",
+    "Prognosebilanz",
+    "Storico dei pronostici",
   ],
   picks: [
     "Predictions",
     "Tahminler",
     "Pronostics",
-    "Predicciones",
+    "Pronósticos",
     "Prognosen",
     "Pronostici",
   ],
@@ -406,25 +421,25 @@ const text = {
   ],
   collection: [
     "Dream matchups",
-    "Hayal maçları",
+    "Hayali eşleşmeler",
     "Duels de rêve",
     "Duelos de ensueño",
     "Traumduelle",
     "Sfide da sogno",
   ],
   noTime: [
-    "Time TBA",
-    "Saat bekleniyor",
+    "Time to be confirmed",
+    "Saat henüz belli değil",
     "Heure à confirmer",
     "Hora por confirmar",
-    "Uhrzeit offen",
+    "Uhrzeit noch offen",
     "Orario da confermare",
   ],
   notBefore: [
     "Not before",
     "En erken",
     "Pas avant",
-    "No antes de",
+    "No antes de las",
     "Nicht vor",
     "Non prima delle",
   ],
@@ -439,10 +454,10 @@ const text = {
   empty: [
     "Nothing saved yet",
     "Henüz kayıt yok",
-    "Aucun élément",
-    "Sin elementos",
-    "Noch keine Einträge",
-    "Nessun elemento",
+    "Aucun élément enregistré",
+    "Aún no hay elementos guardados",
+    "Noch nichts gespeichert",
+    "Nessun elemento salvato",
   ],
   back: ["Back", "Geri", "Retour", "Atrás", "Zurück", "Indietro"],
   close: ["Close", "Kapat", "Fermer", "Cerrar", "Schließen", "Chiudi"],
@@ -461,10 +476,10 @@ const text = {
   player: [
     "Player profile",
     "Oyuncu profili",
-    "Profil",
-    "Perfil",
+    "Profil du joueur",
+    "Perfil del jugador",
     "Spielerprofil",
-    "Profilo",
+    "Profilo del giocatore",
   ],
   test: [
     "Final test",
@@ -491,16 +506,32 @@ export function dictionary(lang: Lang, zone: string) {
       month: "short",
       ...options,
     });
-  const start = (m: Pick<Match, "start_time_utc" | "schedule_precision">) => {
+  const start = (m: Pick<Match, "start_time_utc" | "schedule_precision">, weekday = false) => {
+    const day: Intl.DateTimeFormatOptions = weekday ? { weekday: "short" } : {};
     if (m.schedule_precision === "tba") return t.noTime;
     if (m.schedule_precision === "date_only")
-      return date(m.start_time_utc, {}, true) + " · " + t.noTime;
-    return (
-      (m.schedule_precision === "not_before" ? t.notBefore + " " : "") +
-      date(m.start_time_utc, { hour: "2-digit", minute: "2-digit" })
-    );
+      return date(m.start_time_utc, day, true) + " · " + t.noTime;
+    if (m.schedule_precision === "not_before") {
+      const clock = dateText(m.start_time_utc, lang, zone, { hour: "2-digit", minute: "2-digit" });
+      return date(m.start_time_utc, day) + " · " + t.notBefore + " " + clock;
+    }
+    return date(m.start_time_utc, { ...day, hour: "2-digit", minute: "2-digit" });
   };
+  const round = (code: string) => {
+    const day = /^DAY (\d+)$/i.exec(code);
+    if (day) return src.rounds.day.replace("#", day[1]);
+    return Object.hasOwn(src.rounds, code) ? src.rounds[code as keyof typeof src.rounds] : code;
+  };
+  const zoneName = (key: string) => key === "local" ? t.local
+    : src.zones[key as keyof typeof src.zones] ?? key;
+  const pickUnit = (count: number) =>
+    (count === 1
+      ? ["prediction", "tahmin", "pronostic", "pronóstico", "Prognose", "pronostico"]
+      : ["predictions", "tahmin", "pronostics", "pronósticos", "Prognosen", "pronostici"])[idx];
+  const formMark = (won: boolean) => (won ? t.win : t.loss)[0].toLocaleUpperCase(lang);
   const label = (s: string) =>
+    /^DAY \d+$/i.test(s) ? round(s) :
+    s === "TBD" ? "—" :
     s === "Carpet"
       ? t.carpet
       : s === "Overall"
@@ -519,6 +550,6 @@ export function dictionary(lang: Lang, zone: string) {
   }).format(0).split("0");
   const pct = (v: number | null, d = 1) =>
     v == null ? "—" : percentPrefix + num(v, d) + percentSuffix;
-  return { ...t, ...src, lang, zone, date, start, label, num, pct, percentPrefix, percentSuffix };
+  return { ...t, ...src, lang, zone, date, start, label, round, zoneName, pickUnit, formMark, num, pct, percentPrefix, percentSuffix };
 }
 export type Copy = ReturnType<typeof dictionary>;

@@ -34,3 +34,21 @@ test("All languages use the same accuracy term in Results and Model", () => {
     assert.ok(Object.values(labels.model).every(value => value.trim().length > 0));
   }
 });
+
+test("Every language covers all interface keys, time zones and tournament rounds", () => {
+  assert.deepEqual(Object.keys(copy).sort(), ["de", "en", "es", "fr", "it", "tr"]);
+  assert.equal(Object.keys(copy.en.zones).length, 18);
+  for (const [lang, labels] of Object.entries(copy)) {
+    assert.deepEqual(Object.keys(labels).sort(), Object.keys(copy.en).sort(), lang);
+    for (const [key, section] of Object.entries(copy.en)) {
+      const translated = Reflect.get(labels, key);
+      assert.deepEqual(Object.keys(translated).sort(), Object.keys(section).sort(), lang + "." + key);
+      for (const value of Object.values(translated)) {
+        assert.ok(typeof value === "string" && value.trim().length > 0, lang + "." + key);
+      }
+    }
+    assert.match(labels.rounds.day, /#/);
+    assert.equal(new Set(Object.values(labels.zones)).size, 18);
+    assert.equal(new Set(Object.values(labels.rounds)).size, Object.keys(labels.rounds).length);
+  }
+});

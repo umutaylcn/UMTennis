@@ -127,7 +127,7 @@ export function Filters({
     chips.push([v, { tournaments: toggleOption(f.tournaments, v) }]);
   if (f.surface) chips.push([t.label(f.surface), { surface: "" }]);
   for (const v of f.rounds)
-    chips.push([t.label(v), { rounds: toggleOption(f.rounds, v) }]);
+    chips.push([t.round(v), { rounds: toggleOption(f.rounds, v) }]);
   if (f.low !== 50 || f.high !== 100)
     chips.push([t.percentPrefix + f.low + "–" + f.high + t.percentSuffix, { low: 50, high: 100 }]);
   if (f.result) chips.push([verdict(f.result), { result: "" }]);
@@ -141,7 +141,7 @@ export function Filters({
             type="search"
             value={f.query}
             onChange={(e) => patch({ query: e.target.value })}
-            placeholder={h.search}
+            placeholder={t.searchHint}
             aria-label={h.search}
           />
         </label>
@@ -181,7 +181,7 @@ export function Filters({
           title={h.round}
           selected={f.rounds}
           options={options.rounds}
-          label={t.label}
+          label={t.round}
           choose={(v) => patch({ rounds: toggleOption(f.rounds, v) })}
         />
         <ConfidenceRange
@@ -311,7 +311,7 @@ export function Track({
           )}
         </h2>
         <p>
-          {t.history.accuracy} · {s.correct} / {s.count} {t.lang === "tr" ? "tahmin" : t.picks.toLocaleLowerCase(t.lang)}
+          {t.history.accuracy} · {s.correct} / {s.count} {t.pickUnit(s.count)}
         </p>
         <div className="distribution">
           {(["correct", "wrong", "void"] as const).map((v) => (
@@ -348,7 +348,7 @@ function ScoreRow({ row }: { row: Result }) {
       </span>
       <span
         className="round-tag"
-        title={row.round_verified_after_match ? t.verified : undefined}
+        title={[t.round(row.round), row.round_verified_after_match && t.verified].filter(Boolean).join(" · ")}
       >
         {t.label(row.round)}
         {row.round_verified_after_match && "*"}
@@ -373,7 +373,7 @@ function ScoreRow({ row }: { row: Result }) {
       <span className={"outcome " + verdict} title={t.history[verdict]}>
         <i>{verdict === "void" ? "DQ" : verdict === "correct" ? "✓" : "×"}</i>
         <span>{t.history[verdict]}</span>
-        {row.match_status === "retirement" && <small>RET</small>}
+        {row.match_status === "retirement" && <small title={t.retired}>RET</small>}
       </span>
       <Icon name="right" />
     </button>

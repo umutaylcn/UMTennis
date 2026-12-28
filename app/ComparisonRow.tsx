@@ -19,7 +19,7 @@ export function ComparisonRow({
   const display = (value: number | null) =>
     decimals == null || value == null || !Number.isFinite(value)
       ? formatMatchStat(value, suffix, decimals)
-      : t.num(value, decimals) + suffix;
+      : suffix === "%" ? t.pct(value, decimals) : t.num(value, decimals) + suffix;
   const tones = (() => {
     if (left == null || right == null) return ["missing", "missing"];
     if (left === right) return ["even", "even"];

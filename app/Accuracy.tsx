@@ -79,7 +79,7 @@ export function Accuracy({ rows }: { rows: Result[] }) {
       <div className="hit-rate" aria-live="polite">
         <h2><Icon name="chart" />{t.history.accuracy}</h2>
         <strong data-perfect={s.accuracy === 100}>{s.count > 0 && t.percentPrefix && <em>{t.percentPrefix}</em>}{t.num(s.accuracy, 2)}{s.count > 0 && t.percentSuffix && <em>{t.percentSuffix}</em>}</strong>
-        <span>{s.correct} / {s.count} {t.lang === "tr" ? "tahmin" : t.picks.toLocaleLowerCase(t.lang)}</span>
+        <span>{s.correct} / {s.count} {t.pickUnit(s.count)}</span>
       </div>
       {points.length > 1 && <Trend points={points} key={t.zone + ":" + points.length} />}
       <div className="hit-mix">

@@ -5,7 +5,7 @@ import {useSwipe} from "./swipe";
 import {menuScrollRef} from "./menuScroll";
 import {ComparisonRow} from "./ComparisonRow";
 import {DayRail,Filters,PreviousMatches,Track,schedule} from "./Board";
-import {DeskContext,Favorite,Bookmark,useLibrary,useStored} from "./desk";
+import {DeskContext,Favorite,Bookmark,useDesk,useLibrary,useStored} from "./desk";
 import {Overlay} from "./Panels";
 import {emptyFilter,filterMatches,identity} from "./filters";
 import {dictionary} from "./labels";
@@ -18,7 +18,7 @@ import LoadingTennisBall from "./LoadingTennisBall";
 import { Icon, Poster, Wordmark, studioCopy } from "./Studio";
 import EloArchive, { Leaders } from "./EloArchive";
 import { nextTournaments } from "./tournament-calendar";
-import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
+import { sectionLabels, surfaceLabel, type Language } from "./view-labels";
 import { comparisons, comparisonCopy, fullTest, position, roundingNote, ticks } from "./benchmarks";
 import { ChartDot } from "./ChartDot";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
@@ -689,7 +689,7 @@ function PlayerPortrait({id,name,side}:{id:number|null;name:string;side:"left"|"
       {/* Fallback URLs can be remote and must advance on load errors. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={source} alt={name} onError={failCurrentSource}/>
-    </>:<div className="player-silhouette" aria-label={`${name} silhouette`}><span/><i/></div>}
+    </>:<div className="player-silhouette" aria-label={name}><span/><i/></div>}
   </div>;
 }
 
@@ -714,7 +714,15 @@ function duelPortraits(match:Match){
   });
 }
 
-function FormDots({form}:{form:string}){return <div className="form-dots">{form?form.split("").map((result,index)=><span className={result==="W"?"win":result==="L"?"loss":"neutral"} key={`${result}-${index}`}>{result}</span>):<em>—</em>}</div>;}
+function FormDots({form}:{form:string}) {
+  const { t } = useDesk();
+  return <div className="form-dots">{form ? form.split("").map((result,index) => {
+    const won = result === "W";
+    if (!won && result !== "L") return <span className="neutral" key={index}>{result}</span>;
+    const label = won ? t.win : t.loss;
+    return <span className={won ? "win" : "loss"} key={index} title={label} aria-label={label}>{t.formMark(won)}</span>;
+  }) : <em>—</em>}</div>;
+}
 
 function FormComparisonRow({label,left,right}:{label:string;left:FormSummary;right:FormSummary}){
   return <div className="form-comparison-row"><div><FormDots form={left.form}/><small>{left.wins}–{left.losses}</small></div><span>{label}</span><div><FormDots form={right.form}/><small>{right.wins}–{right.losses}</small></div></div>;
@@ -872,6 +880,7 @@ function ModelDetails({language}:{language:Language}){
           <div className="block-heading"><span>06</span><div><small>{m.confidenceAnalysis}</small><h2>{m.confidenceTitle}</h2></div></div>
           <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map((row,i)=><button type="button" aria-pressed={i===threshold} onClick={()=>setThreshold(i)} className="confidence-row" key={row.label}><b>{row.label}</b><strong>{words.pct(row.accuracy)}</strong><span>{words.pct(row.coverage)}</span></button>)}</div>
           <div className="threshold-plot" aria-live="polite">{(["accuracy","coverage"] as const).map(k=><div key={k}><span>{m[k]} · {words.pct(confidence[threshold][k])}</span><i style={{width:confidence[threshold][k]+"%"}}/></div>)}</div>
+          <p className="feature-footnote">{m.coverageNote}</p>
           <div className="calibration-card"><small>{m.error}</small><b>{words.num(0.0052,4)}</b><p>{m.calibration}</p></div>
         </section>
       </div>
@@ -943,29 +952,9 @@ export function MatchDashboard(){
   const [day,setDay]=useState("");
   const [mobileSettingsOpen,setMobileSettingsOpen]=useState(false);
   const [mobileNavHidden,setMobileNavHidden]=useState(false);
-  const timezoneOptions=useMemo(()=>{
-    return [
-      {value:"local",label:words.local},
-      {value:"UTC",label:"UTC"},
-      {value:"Europe/London",label:"GMT / BST"},
-      {value:"Europe/Paris",label:"CET / CEST"},
-      {value:"Europe/Athens",label:"EET / EEST"},
-      {value:"Europe/Istanbul",label:"Türkiye"},
-      {value:"America/New_York",label:"ET"},
-      {value:"America/Chicago",label:"CT"},
-      {value:"America/Denver",label:"MT"},
-      {value:"America/Los_Angeles",label:"PT"},
-      {value:"America/Sao_Paulo",label:"Brazil"},
-      {value:"Asia/Dubai",label:"Dubai"},
-      {value:"Asia/Kolkata",label:"India"},
-      {value:"Asia/Bangkok",label:"Bangkok"},
-      {value:"Asia/Singapore",label:"Singapore"},
-      {value:"Asia/Hong_Kong",label:"Hong Kong"},
-      {value:"Asia/Tokyo",label:"Japan"},
-      {value:"Asia/Seoul",label:"South Korea"},
-      {value:"Australia/Sydney",label:"Australia"},
-    ];
-  },[words.local]);
+  const timezoneOptions = ["local", ...Object.keys(words.zones)].map(value => ({
+    value, label: words.zoneName(value),
+  }));
   const t=words.match;
   const demoCopy=words.show;
   const retryLabel={tr:"Tekrar dene",en:"Try again",fr:"Réessayer",es:"Reintentar",de:"Erneut versuchen",it:"Riprova"}[language];
@@ -1081,24 +1070,8 @@ export function MatchDashboard(){
   },[previousAttempt,generated]);
   function retryUpcoming(){setStatus("loading");setLoadingElapsed(0);setLoadAttempt(current=>current+1);}
   function retryPrevious(){previousRequested.current=false;setPreviousStatus(old=>old==="ready"?old:"loading");setPreviousAttempt(current=>current+1);}
-  function formatStart(value:string){const locale:Record<Language,string>={en:"en-GB",tr:"tr-TR",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT"};return new Intl.DateTimeFormat(locale[language],{timeZone:timezone==="local"?undefined:timezone,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
-  function formatFixtureStart(match:Match){
-    const locale:Record<Language,string>={en:"en-GB",tr:"tr-TR",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT"};
-    const labels:Record<Language,{tba:string,timeTba:string,notBefore:string}>={
-      en:{tba:"Schedule TBA",timeTba:"time TBA",notBefore:"Not before"},
-      tr:{tba:"Program bekleniyor",timeTba:"saat bekleniyor",notBefore:"En erken"},
-      fr:{tba:"Horaire à confirmer",timeTba:"heure à confirmer",notBefore:"Pas avant"},
-      es:{tba:"Horario por confirmar",timeTba:"hora por confirmar",notBefore:"No antes de"},
-      de:{tba:"Spielplan offen",timeTba:"Uhrzeit offen",notBefore:"Nicht vor"},
-      it:{tba:"Orario da confermare",timeTba:"ora da confermare",notBefore:"Non prima delle"},
-    };
-    if(match.schedule_precision==="tba")return labels[language].tba;
-    if(match.schedule_precision==="date_only"){
-      const date=new Intl.DateTimeFormat(locale[language],{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(match.start_time_utc));
-      return `${date} · ${labels[language].timeTba}`;
-    }
-    if(match.schedule_precision==="not_before")return `${labels[language].notBefore} ${formatStart(match.start_time_utc)}`;
-    return formatStart(match.start_time_utc);
+  function formatFixtureStart(match:Match) {
+    return words.start(match, true);
   }
   const positions=useRef<Partial<Record<View,number>>>({});
   const sections=["matches","previous","showroom","rankings","model"] as const;
@@ -1209,20 +1182,20 @@ export function MatchDashboard(){
             })}
             <div className="versus"><b>VS</b><MatchStrength value={match.match_strength} language={language}/></div>
           </div>
-          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}</span><span className="fixture-round">{round.tier!=="standard"&&<Icon name="rankings"/>}{showroomRoundLabel(round.label,language)}</span></div>
+          <div className="fixture-footer"><span className={`surface-tag ${match.surface.toLowerCase()}`}>{surfaceLabel(match.surface,language)}</span><span className="fixture-round">{round.tier!=="standard"&&<Icon name="rankings"/>}{words.label(round.label)}</span></div>
         </button>;
       })}</div>
     </section>:<section className="match-detail">
       <div className="analysis-tools"><button className="back-button" onClick={closeMatch}><Icon name="left"/> {isShowroom?sectionLabels[language].showroom:t.back}</button>
       {prediction&&<Bookmark match={prediction}/>}</div>
-      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{surfaceLabel(selected.surface,language)}</span><b>{selected.tournament_name}</b><span>{primeMatch?showroomRoundLabel(roundPresentation(selected.round).label,language):roundPresentation(selected.round).label} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
+      <div className="match-kicker"><span className={`surface-tag ${selected.surface.toLowerCase()}`}>{surfaceLabel(selected.surface,language)}</span><b>{selected.tournament_name}</b><span>{words.round(roundPresentation(selected.round).label)} · {primeMatch?demoCopy.badge:formatFixtureStart(selected)}</span></div>
       {prediction&&<div className="forecast-note"><MatchStrength language={language} value={selected.match_strength}/><span>{words.history.confidence} · {words.pct(prediction.confidence*100)}</span></div>}
       {!prediction?<div className="message-card">{t.failed}</div>:<>
         <div className="analysis-stage">
           <article className="analysis-player left">
             <button className="portrait-link" aria-label={words.player+" · "+selected.p1_name} onClick={()=>library.player(selected.p1_name)}/>
             <h1 className="analysis-player-name" lang="en"><button onClick={()=>library.player(selected.p1_name)}>{selected.p1_name}</button> <Favorite name={selected.p1_name}/>{primeMatch&&<small className="analysis-player-season">{primeMatch.p1_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p1_name} season={primeMatch.p1_season} side="left" matchPortrait={<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}/>:<PlayerPortrait id={selected.p1_id} name={selected.p1_name} side="left"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p1_profile.atp_rank?`#${prediction.p1_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p1_profile.elo_rank??"—"} · {prediction.p1_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} · Elo</span><b>#{prediction.p1_profile.surface_elo_rank??"—"} · {prediction.p1_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p1_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{words.pct(prediction.p1_win_probability*100)}</b></div>
           </article>
           <section className="comparison-spine">
@@ -1254,7 +1227,7 @@ export function MatchDashboard(){
           <article className="analysis-player right">
             <button className="portrait-link" aria-label={words.player+" · "+selected.p2_name} onClick={()=>library.player(selected.p2_name)}/>
             <h1 className="analysis-player-name" lang="en"><button onClick={()=>library.player(selected.p2_name)}>{selected.p2_name}</button> <Favorite name={selected.p2_name}/>{primeMatch&&<small className="analysis-player-season">{primeMatch.p2_season}</small>}</h1>
-            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} {t.surfaceElo}</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
+            <div className="analysis-photo-zone">{primeMatch?<ShowroomPortrait name={selected.p2_name} season={primeMatch.p2_season} side="right" matchPortrait={<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}/>:<PlayerPortrait id={selected.p2_id} name={selected.p2_name} side="right"/>}<div className="player-rank-overlay"><p><span>{t.atp}</span><b>{prediction.p2_profile.atp_rank?`#${prediction.p2_profile.atp_rank}`:"—"}</b></p><p><span>{t.elo}</span><b>#{prediction.p2_profile.elo_rank??"—"} · {prediction.p2_profile.elo} Elo</b></p><p><span>{surfaceLabel(selected.surface,language)} · Elo</span><b>#{prediction.p2_profile.surface_elo_rank??"—"} · {prediction.p2_profile.surface_elo} Elo</b></p></div></div>
             <div className={`big-probability player-probability ${prediction.p2_win_probability>=.5?"favorite":"underdog"}`}><span>{t.prediction}</span><b>{words.pct(prediction.p2_win_probability*100)}</b></div>
           </article>
         </div>

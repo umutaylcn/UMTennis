@@ -224,7 +224,7 @@ function Box({ m, name }: { m: PlayerMatch; name: string }) {
   return (
     <div className="box-score">
       <p>
-        {date(t, m)} · {t.label(m.surface)} · {t.label(m.round)}
+        {date(t, m)} · {t.label(m.surface)} · {t.round(m.round)}
       </p>
       <h2>{m.event}</h2>
       {m.status === "retirement"
@@ -366,7 +366,7 @@ function Player({ name }: { name: string }) {
       onClick={() => open({ kind: "score", name, match: m })}
     >
       <i className={m.won == null ? "void" : m.won ? "correct" : "wrong"}>
-        {m.won == null ? "–" : m.won ? "W" : "L"}
+        {m.won == null ? "–" : t.formMark(m.won)}
       </i>
       <span>
         {m.opponent}
@@ -496,7 +496,7 @@ function Player({ name }: { name: string }) {
                     m.won == null ? "void" : m.won ? "correct" : "wrong"
                   }
                 >
-                  {m.won == null ? "–" : m.won ? "W" : "L"}
+                  {m.won == null ? "–" : t.formMark(m.won)}
                 </i>
               ))}
             </div>
@@ -600,6 +600,6 @@ function outcome(t: Copy, event: ReturnType<typeof tournaments>[number]) {
     ? "–"
     : t[outcome] +
         (["exit", "latest"].includes(outcome)
-          ? " · " + t.label(last.round)
+          ? " · " + t.round(last.round)
           : "");
 }

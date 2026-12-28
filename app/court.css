@@ -276,11 +276,11 @@ body:has(dialog[open]){overflow:hidden}
 .score-header .surface-tag{min-width:0;font-size:11px}
 .score-header strong{font-size:15px}
 .score-row,.score-columns{grid-template-columns:52px minmax(0,1fr) 28px;gap:4px;padding-inline:10px;position:relative;font-size:12px}
-.score-columns{font-size:10px}
+.score-columns{font-size:10px;letter-spacing:.02em}
 .score-columns span:nth-child(2),.score-columns span:last-child,.score-row>.icon,.outcome span,.when small{display:none}
 .score-row .round-tag{position:absolute;left:10px;bottom:11px;font-size:11px}
 .when{align-self:start;font-size:11px;margin-top:3px}
-.pair>span,.score-columns span:nth-child(3){grid-template-columns:minmax(0,1fr) 51px 28px;gap:3px}
+.pair>span,.score-columns span:nth-child(3){grid-template-columns:minmax(0,1fr) 55px 36px;gap:3px}
 .outcome{display:grid;gap:1px}
 .podium{gap:8px}
 .podium button.focus-top{height:150px}
@@ -427,7 +427,7 @@ body:has(dialog[open]){overflow:hidden}
 .fixture-list .fixture-player b{bottom:10px;min-height:26px}
 .fixture-list .match-strength>div{font-size:9px}
 .fixture-list .fixture-topline{padding:10px 11px 0}
-.pair>span,.score-columns span:nth-child(3){grid-template-columns:minmax(0,1fr) 49px 26px}
+.pair>span,.score-columns span:nth-child(3){grid-template-columns:minmax(0,1fr) 53px 36px}
 .score-row,.score-columns{grid-template-columns:53px minmax(0,1fr) 27px}
 }
 .fixture-list .fixture-player{justify-content:flex-start}
