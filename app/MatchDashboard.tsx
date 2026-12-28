@@ -19,7 +19,8 @@ import { Icon, Poster, Wordmark, studioCopy } from "./Studio";
 import EloArchive, { Leaders } from "./EloArchive";
 import { nextTournaments } from "./tournament-calendar";
 import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
-import { benchmarks, comparisonCopy, position, ticks } from "./benchmarks";
+import { comparisons, comparisonCopy, fullTest, position, roundingNote, ticks } from "./benchmarks";
+import { ChartDot } from "./ChartDot";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
 type View = "matches" | "previous" | "model" | "showroom" | "rankings";
@@ -734,30 +735,35 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
   </div>;
 }
 
-function BenchmarkChart({language,matches}:{language:Language;matches:string}){
+function BenchmarkChart({language, matches, test}: {language: Language; matches: string; test: string}) {
   const copy = comparisonCopy[language];
-  const pct = (value:number) => value.toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const decimal = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return <section className="model-block model-bench">
-    <small>UMTennis · 2023–2025</small>
-    <h2>{copy[0]}</h2>
+    <div className="block-heading"><span>01</span><div>
+      <small>{test} · 2023–2025</small><h2>{copy[0]}</h2>
+    </div></div>
     <div className="bench-pairs">
-      {benchmarks.map(({label,total,baseline,model})=>{
-        const low=baseline*100/total, high=model*100/total;
-        return <article key={label}>
-          <header><strong>+{pct(high-low)} {copy[3]}</strong><small>{total.toLocaleString(language)} {matches}</small></header>
+      {comparisons.map(({label, total, low, high, lift, extra, start, span}) => (
+        <article key={label}>
+          <header>
+            <strong>+{decimal.format(lift)} {copy[3]}</strong>
+            <small>{total.toLocaleString(language)} {matches}</small>
+          </header>
           <div className="bench-values">
-            <span>{copy[label]}<b>{pct(low)}%</b></span>
-            <span>UMTennis<b>{pct(high)}%</b></span>
+            <span>{copy[label]}<b>{decimal.format(low)}%</b></span>
+            <span>UMTennis<b>{decimal.format(high)}%</b></span>
           </div>
           <div className="bench-track" aria-hidden="true">
-            <i style={{left:position(low),right:position(ticks[0]+ticks[3]-high)}}/>
-            {ticks.map(tick=><span key={tick}>{tick}%</span>)}
+            {ticks.map(tick => <span key={tick} style={{left: position(tick) + "%"}}>{tick}%</span>)}
+            <i style={{left: start + "%", width: span + "%"}}><b className="glow-dot" /></i>
           </div>
-          <p>+{model-baseline} {copy[5]}</p>
-        </article>;
-      })}
+          <div className="bench-gain">
+            <Icon name="rankings"/><b>+{extra}</b><span>{copy[5]}</span>
+          </div>
+        </article>
+      ))}
     </div>
-    <p>{copy[4]}</p>
+    <p>{copy[4]} {roundingNote[language]}</p>
   </section>;
 }
 
@@ -771,78 +777,89 @@ function ModelDetails({language}:{language:Language}){
     it:{featureGeneral:"Differenza Elo generale",featureSurface:"Differenza Elo per superficie",featurePoints:"Differenza punti ATP",featureRank:"Differenza ranking ATP",featureTournament:"Rendimento nel torneo",heroLead:"Costruito sulla storia.",heroEm:"prima della partita.",heroTail:"Pronto ",heroIntro:"Un modello di machine learning senza data leakage che combina storico ATP, forza dei giocatori e informazioni note prima del primo servizio.",matches:"partite",rankingQuality:"Qualità del ranking",probabilityQuality:"Qualità delle probabilità",architecture:"ARCHITETTURA DEL MODELLO",perspectives:"Due prospettive, una probabilità",xgb:"Coglie relazioni complesse e soglie tra le feature.",logistic:"Aggiunge probabilità stabili, interpretabili e ben calibrate.",final:"Media ponderata dei due modelli. Il totale tra i giocatori è sempre 100%.",neverFuture:"Il modello non vede mai il futuro",raw:"PARTITE ATP GREZZE",clean:"PARTITE PULITE",invalid:"Risultati non validi rimossi",untouched:"TEST INALTERATO",leakage:"Ogni feature è calcolata solo con informazioni disponibili prima della partita.",leakageDetail:"Il risultato non entra mai nell'Elo, nella forma, nell'H2H o nel rendimento della stessa partita.",charts:"GRAFICI DELLE PRESTAZIONI",consistent:"Quanto è costante il modello nel tempo?",yearly:"TEST FINALE ANNUALE",accuracyYear:"Precisione per anno",partial:"* Il valore 2026 usa il backtest parziale attualmente disponibile.",drives:"Cosa influenza il pronostico?",importanceNote:"I valori mostrano la feature importance di XGBoost e non sono probabilità di vittoria.",confidenceAnalysis:"ANALISI DELL'AFFIDABILITÀ",confidenceTitle:"Più affidabilità, maggiore precisione",minimum:"Affidabilità minima",accuracy:"Precisione",coverage:"Copertura",calibration:"Le probabilità previste sono molto vicine ai tassi di vittoria osservati.",guarantee:"Un pronostico non è una garanzia.",disclaimer:" UMTennis stima probabilità; non può conoscere infortuni, ritiri dell'ultimo minuto o condizioni emerse durante la partita."},
   }[language];
   const features=[
-    {name:m.featureGeneral,value:100,weight:"22.1%"},
-    {name:m.featureSurface,value:60,weight:"13.3%"},
-    {name:m.featurePoints,value:22,weight:"4.9%"},
-    {name:m.featureRank,value:12,weight:"2.6%"},
-    {name:m.featureTournament,value:7,weight:"1.5%"},
+    {name:m.featureGeneral,value:100,weight:22.1},
+    {name:m.featureSurface,value:60,weight:13.3},
+    {name:m.featurePoints,value:22,weight:4.9},
+    {name:m.featureRank,value:12,weight:2.6},
+    {name:m.featureTournament,value:7,weight:1.5},
   ];
   const [threshold,setThreshold]=useState(1);
   const words=dictionary(language,"local");
   const confidence=[
-    {label:"≥ 60%",accuracy:"71.9%",coverage:"67.8%"},
-    {label:"≥ 70%",accuracy:"78.0%",coverage:"39.7%"},
-    {label:"≥ 80%",accuracy:"84.5%",coverage:"18.0%"},
-    {label:"≥ 90%",accuracy:"94.4%",coverage:"4.8%"},
+    {label:"≥ 60%",accuracy:71.9,coverage:67.8},
+    {label:"≥ 70%",accuracy:78.0,coverage:39.7},
+    {label:"≥ 80%",accuracy:84.5,coverage:18.0},
+    {label:"≥ 90%",accuracy:94.4,coverage:4.8},
   ];
   const yearlyPerformance=[
     {year:"2023",accuracy:66.01},{year:"2024",accuracy:66.48},{year:"2025",accuracy:66.09},{year:"2026*",accuracy:65.96},
   ];
-  const yearlyPolyline=yearlyPerformance.map((point,index)=>`${70+index*295},${178-(point.accuracy-65)*28}`).join(" ");
-  const mobileYearlyPolyline=yearlyPerformance.map((point,index)=>`${60+index*90},${178-(point.accuracy-65)*28}`).join(" ");
+  const yearlyY = (rate: number) => 32 + (68 - rate) * 42;
+  function yearlyChart(compact: boolean) {
+    const width = compact ? 390 : 1025;
+    const first = compact ? 83 : 110;
+    const last = width - (compact ? 37 : 65);
+    const x = (i: number) => first + i * (last - first) / (yearlyPerformance.length - 1);
+    const path = yearlyPerformance.map((p, i) => x(i) + "," + yearlyY(p.accuracy)).join(" ");
+    return <svg className={compact ? "mobile-yearly-svg" : "desktop-yearly-svg"}
+      viewBox={`0 0 ${width} 204`} role="img" aria-label={m.accuracyYear}>
+      {[65,66,67,68].map(tick => <g key={tick}>
+        <line x1={compact ? 43 : 65} x2={last} y1={yearlyY(tick)} y2={yearlyY(tick)}/>
+        <text x={compact ? 0 : 12} y={yearlyY(tick) + 5}>{tick}%</text>
+      </g>)}
+      <polyline className="chart-area-line" points={path}/>
+      {yearlyPerformance.map((point, i) => <g className="chart-point" key={point.year}>
+        <ChartDot x={x(i)} y={yearlyY(point.accuracy)} radius={compact ? 5 : 6}/>
+        <text className="point-value" x={x(i)} y={yearlyY(point.accuracy) - 17}>{words.pct(point.accuracy,2)}</text>
+        <text className="axis-label" x={x(i)} y="190">{point.year}</text>
+      </g>)}
+    </svg>;
+  }
   return <section className="model-page">
     <div className="model-hero">
       <div className="model-eyebrow"><Icon name="model"/> UMTennis · {words.about}</div>
       <h1>{m.heroLead}<br/>{language==="tr"?<><em>{m.heroEm}</em>{m.heroTail}</>:<>{m.heroTail}<em>{m.heroEm}</em></>}</h1>
       <p>{m.heroIntro}</p>
       <div className="hero-metrics">
-        <article><small>{words.test} · {m.accuracy}</small><b>66.19<span>%</span></b><p>2023–2025 · 7,892 {m.matches}</p></article>
-        <article><small>ROC–AUC</small><b>0.726</b><p>{m.rankingQuality}</p></article>
-        <article><small>LOG LOSS</small><b>0.608</b><p>Brier · 0.211</p></article>
-        <article><small>2026 BACKTEST</small><b>65.96<span>%</span></b><p>ROC–AUC · 0.733</p></article>
+        <article><small>{words.test} · {m.accuracy}</small><b>{words.num(fullTest.high,2)}<span>%</span></b><p>2023–2025 · {fullTest.total.toLocaleString(language)} {m.matches}</p></article>
+        <article><small>ROC–AUC</small><b>{words.num(0.726,3)}</b><p>{m.rankingQuality}</p></article>
+        <article><small>LOG LOSS</small><b>{words.num(0.608,3)}</b><p>Brier · {words.num(0.211,3)}</p></article>
+        <article><small>2026 BACKTEST</small><b>{words.num(65.96,2)}<span>%</span></b><p>ROC–AUC · {words.num(0.733,3)}</p></article>
       </div>
     </div>
 
     <div className="model-content">
-      <BenchmarkChart language={language} matches={m.matches}/>
+      <BenchmarkChart language={language} matches={m.matches} test={words.test}/>
       <section className="model-block engine-block">
-        <div className="block-heading"><span>01</span><div><small>{m.architecture}</small><h2>{m.perspectives}</h2></div></div>
+        <div className="block-heading"><span>02</span><div><small>{m.architecture}</small><h2>{m.perspectives}</h2></div></div>
         <div className="ensemble-visual">
           <article className="model-node"><div className="node-index">60%</div><small>NON-LINEAR</small><h3>XGBoost</h3><p>{m.xgb}</p></article>
           <div className="ensemble-join"><i/><span>+</span><i/></div>
           <article className="model-node"><div className="node-index">40%</div><small>LINEAR</small><h3>Logistic Regression</h3><p>{m.logistic}</p></article>
           <div className="ensemble-arrow">→</div>
-          <article className="model-node final-node"><div className="pulse-dot"/><small>FINAL OUTPUT</small><h3>{words.match.prediction}</h3><p>{m.final}</p></article>
+          <article className="model-node final-node"><span className="glow-dot output-dot" aria-hidden="true"/><small>FINAL OUTPUT</small><h3>{words.match.prediction}</h3><p>{m.final}</p></article>
         </div>
       </section>
 
       <section className="model-block process-block">
-        <div className="block-heading"><span>02</span><div><small>LEAKAGE-FREE PIPELINE</small><h2>{m.neverFuture}</h2></div></div>
+        <div className="block-heading"><span>03</span><div><small>LEAKAGE-FREE PIPELINE</small><h2>{m.neverFuture}</h2></div></div>
         <div className="process-line">
-          <article><b>148,669</b><small>{m.raw}</small><p>1981–2026</p></article><i>→</i>
-          <article><b>120,917</b><small>{m.clean}</small><p>{m.invalid}</p></article><i>→</i>
+          <article><b>{(148669).toLocaleString(language)}</b><small>{m.raw}</small><p>1981–2026</p></article><i>→</i>
+          <article><b>{(120917).toLocaleString(language)}</b><small>{m.clean}</small><p>{m.invalid}</p></article><i>→</i>
           <article><b>119</b><small>{words.features}</small><p>Elo · Form · H2H · Surface</p></article><i>→</i>
           <article><b>5</b><small>TIME-SERIES CV FOLDS</small><p>1990–2022</p></article><i>→</i>
-          <article className="process-highlight"><b>7,892</b><small>{m.untouched}</small><p>2023–2025</p></article>
+          <article className="process-highlight"><b>{fullTest.total.toLocaleString(language)}</b><small>{m.untouched}</small><p>2023–2025</p></article>
         </div>
         <div className="leakage-note"><span>✓</span><p><b>{m.leakage}</b><small>{m.leakageDetail}</small></p></div>
       </section>
 
       <section className="model-block charts-block">
-        <div className="block-heading"><span>03</span><div><small>{m.charts}</small><h2>{m.consistent}</h2></div></div>
+        <div className="block-heading"><span>04</span><div><small>{m.charts}</small><h2>{m.consistent}</h2></div></div>
         <div className="chart-grid" style={{gridTemplateColumns:"1fr"}}>
           <article className="chart-card yearly-chart">
             <div className="chart-title"><div><small>{m.yearly}</small><h3>{m.accuracyYear}</h3></div><span><i/> {m.accuracy}</span></div>
-            <svg className="desktop-yearly-svg" viewBox="0 0 1025 235" role="img" aria-label="Yearly accuracy line chart" preserveAspectRatio="none" style={{height:"300px"}}>
-              {[65,66,67,68].map((tick,index)=><g key={tick}><line x1="70" x2="955" y1={178-index*28} y2={178-index*28}/><text x="18" y={183-index*28}>{tick}%</text></g>)}
-              <polyline className="chart-area-line" points={yearlyPolyline}/>
-              {yearlyPerformance.map((point,index)=><g className="chart-point" key={point.year}><circle cx={70+index*295} cy={178-(point.accuracy-65)*28} r="6"/><text className="point-value" x={70+index*295} y={158-(point.accuracy-65)*28}>{point.accuracy.toFixed(1)}%</text><text className="axis-label" x={70+index*295} y="218">{point.year}</text></g>)}
-            </svg>
-            <svg className="mobile-yearly-svg" viewBox="0 0 390 235" role="img" aria-label="Yearly accuracy line chart" style={{display:"none",height:"235px"}}>
-              {[65,66,67,68].map((tick,index)=><g key={tick}><line x1="38" x2="353" y1={178-index*28} y2={178-index*28}/><text x="-7" y={183-index*28}>{tick}%</text></g>)}
-              <polyline className="chart-area-line" points={mobileYearlyPolyline}/>
-              {yearlyPerformance.map((point,index)=><g className="chart-point" key={point.year}><circle cx={60+index*90} cy={178-(point.accuracy-65)*28} r="5"/><text className="point-value" x={60+index*90} y={158-(point.accuracy-65)*28}>{point.accuracy.toFixed(1)}%</text><text className="axis-label" x={60+index*90} y="218">{point.year}</text></g>)}
-            </svg>
+            {yearlyChart(false)}
+            {yearlyChart(true)}
             <p>{m.partial}</p>
           </article>
 
@@ -851,16 +868,16 @@ function ModelDetails({language}:{language:Language}){
 
       <div className="model-two-column">
         <section className="model-block feature-block">
-          <div className="block-heading"><span>04</span><div><small>FEATURE IMPORTANCE</small><h2>{m.drives}</h2></div></div>
-          <div className="feature-bars">{features.map(feature=><div className="feature-bar" key={feature.name}><div><span>{feature.name}</span><b>{feature.weight}</b></div><i><span style={{width:`${feature.value}%`}}/></i></div>)}</div>
+          <div className="block-heading"><span>05</span><div><small>FEATURE IMPORTANCE</small><h2>{m.drives}</h2></div></div>
+          <div className="feature-bars">{features.map(feature=><div className="feature-bar" key={feature.name}><div><span>{feature.name}</span><b>{words.pct(feature.weight)}</b></div><i><span style={{width:`${feature.value}%`}}/></i></div>)}</div>
           <p className="feature-footnote">{m.importanceNote}</p>
         </section>
 
         <section className="model-block confidence-block">
-          <div className="block-heading"><span>05</span><div><small>{m.confidenceAnalysis}</small><h2>{m.confidenceTitle}</h2></div></div>
-          <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map((row,i)=><button type="button" aria-pressed={i===threshold} onClick={()=>setThreshold(i)} className="confidence-row" key={row.label}><b>{row.label}</b><strong>{row.accuracy}</strong><span>{row.coverage}</span></button>)}</div>
-          <div className="threshold-plot" aria-live="polite">{(["accuracy","coverage"] as const).map(k=><div key={k}><span>{m[k]} · {confidence[threshold][k]}</span><i style={{width:confidence[threshold][k]}}/></div>)}</div>
-          <div className="calibration-card"><small>EXPECTED CALIBRATION ERROR</small><b>0.0052</b><p>{m.calibration}</p></div>
+          <div className="block-heading"><span>06</span><div><small>{m.confidenceAnalysis}</small><h2>{m.confidenceTitle}</h2></div></div>
+          <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map((row,i)=><button type="button" aria-pressed={i===threshold} onClick={()=>setThreshold(i)} className="confidence-row" key={row.label}><b>{row.label}</b><strong>{words.pct(row.accuracy)}</strong><span>{words.pct(row.coverage)}</span></button>)}</div>
+          <div className="threshold-plot" aria-live="polite">{(["accuracy","coverage"] as const).map(k=><div key={k}><span>{m[k]} · {words.pct(confidence[threshold][k])}</span><i style={{width:confidence[threshold][k]+"%"}}/></div>)}</div>
+          <div className="calibration-card"><small>EXPECTED CALIBRATION ERROR</small><b>{words.num(0.0052,4)}</b><p>{m.calibration}</p></div>
         </section>
       </div>
 

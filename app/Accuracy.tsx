@@ -43,7 +43,7 @@ function Trend({ points }: { points: ReturnType<typeof accuracyHistory> }) {
             strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         {cursor !== null && <i style={{ left: x(p.time) + "%" }} />}
-        <b style={{ top: y(p.accuracy) + "%", left: x(p.time) + "%" }} />
+        <b className="glow-dot" style={{ top: y(p.accuracy) + "%", left: x(p.time) + "%" }} />
         <input type="range" min={from} max={to} step={86400000} value={p.time} aria-label={t.cumulative}
           aria-valuetext={detail + ", " + p.correct + " / " + p.count}
           onFocus={() => pointTo(i)} onBlur={() => pointTo(null)}

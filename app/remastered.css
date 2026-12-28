@@ -211,7 +211,6 @@
   transform: translate(-50%,-50%);
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 19%, transparent);
 }
 .plot input { opacity: 0; cursor: crosshair; margin: 0; }
 .plot:focus-within { outline: 2px solid var(--hard); outline-offset: 5px; }

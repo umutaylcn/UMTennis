@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChartDot } from "./ChartDot";
 import { Icon, studioCopy } from "./Studio";
 import {snapshot,ratings} from "./feeds";
 import {archiveFeed} from "./archive";
@@ -209,7 +210,7 @@ export function History({data,name,dimension,language,season}:{season:number;dat
       {[high,(low+high)/2,low].map(tick=><g key={tick}><text x="0" y={y(tick)+4}>{tick}</text><line x1="48" x2="368" y1={y(tick)} y2={y(tick)}/></g>)}
       <polyline points={path}/>
       {points.map(({year,value},i)=><g key={year} onPointerEnter={()=>setHover(i)} tabIndex={0} role="img" aria-label={year+" · "+Math.round(value)+" Elo"} onFocus={()=>setHover(i)} onBlur={()=>setHover(undefined)}>
-        <circle cx={x(year)} cy={y(value)} r={year===current.year?5:3}/>
+        {year===current.year ? <ChartDot x={x(year)} y={y(value)} /> : <circle cx={x(year)} cy={y(value)} r={3}/>}
         <circle cx={x(year)} cy={y(value)} r="10" opacity="0"/>
         {(i===0||i===points.length-1||year%5===0&&year-first.year>(last.year-first.year)*.2&&last.year-year>(last.year-first.year)*.2)&&<text x={x(year)} y="180" textAnchor="middle">{year}</text>}
       </g>)}

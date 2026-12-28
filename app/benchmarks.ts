@@ -14,7 +14,30 @@ export const benchmarks = [
   { label: 2, total: 7892, baseline: 5076, model: 5224 },
 ] as const;
 
+export const roundingNote = {
+  en: "Differences use unrounded accuracy rates.",
+  tr: "Puan farkları yuvarlama öncesi oranlarla hesaplandı.",
+  fr: "Les écarts sont calculés avant arrondi.",
+  es: "Las diferencias se calculan antes de redondear.",
+  de: "Die Differenzen beruhen auf ungerundeten Werten.",
+  it: "Le differenze sono calcolate prima dell’arrotondamento.",
+} as const;
+
 export const ticks = [62, 64, 66, 68] as const;
-export function position(rate: number): `${number}%` {
-  return `${100 * (rate - ticks[0]) / (ticks[3] - ticks[0])}%`;
+export function position(rate: number) {
+  const first = ticks[0];
+  return 100 * (rate - first) / (ticks[ticks.length - 1] - first);
 }
+
+export const comparisons = benchmarks.map(({ label, total, baseline, model }) => {
+  const low = 100 * baseline / total;
+  const high = 100 * model / total;
+  const extra = model - baseline;
+  return {
+    label, total, low, high, extra,
+    lift: 100 * extra / total,
+    start: position(low),
+    span: position(high) - position(low),
+  };
+});
+export const fullTest = comparisons[1];
