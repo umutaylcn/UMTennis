@@ -24,7 +24,7 @@
 .tour-grid h2,.track h2{font-size:19px;letter-spacing:-.035em;padding-block:15px}
 .tour-grid h2 span,.leaders h2 button,.track h2 button,.dream-section button:not(.poster-scene){font-size:13px}
 .tour-next::before,.tour-next::after{content:"";position:absolute;inset:0;z-index:-1}
-.tour-next::before{opacity:.56;background:url('/backgrounds/tour.png') center 59%/cover}
+.tour-next::before{opacity:.8;background:url('/backgrounds/tour.png') center 59%/cover}
 .tour-next::after{background:linear-gradient(85deg,#041329cf,#04132994 40%,transparent 76%)}
 .tour-next{position:relative;isolation:isolate;min-height:215px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:13px;padding:26px 5%;color:white;text-shadow:0 1px 5px #03102599}
 .tour-next>span{color:var(--lime);text-transform:uppercase;font-weight:700;letter-spacing:.13em;font-size:12px}
