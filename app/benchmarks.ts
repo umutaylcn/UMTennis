@@ -1,0 +1,20 @@
+// Historical 2023–2025 test, independent of the rolling Results archive.
+// Use paired counts, not rounded accuracy percentages, to calculate the lift.
+export const comparisonCopy = {
+  en: ["Accuracy comparison", "ATP ranking", "Overall Elo", "pp", "The ATP comparison excludes 20 matches with missing rankings.", "extra correct picks"],
+  tr: ["İsabet karşılaştırması", "ATP sıralaması", "Genel Elo", "puan", "ATP kıyasına sıralama bilgisi eksik 20 maç dahil edilmedi.", "ek doğru tahmin"],
+  fr: ["Taux de réussite", "Classement ATP", "Elo global", "pts", "La comparaison ATP exclut 20 matchs sans classement complet.", "bons pronostics de plus"],
+  es: ["Porcentaje de aciertos", "Ranking ATP", "Elo general", "pp", "La comparación ATP excluye 20 partidos sin datos completos de ranking.", "aciertos más"],
+  de: ["Trefferquote im Vergleich", "ATP-Rangliste", "Gesamt-Elo", "Prozentpunkte", "Im ATP-Vergleich fehlen 20 Spiele ohne vollständige Rangdaten.", "zusätzliche Treffer"],
+  it: ["Accuratezza a confronto", "Classifica ATP", "Elo generale", "pp", "Il confronto ATP esclude 20 partite senza dati di classifica completi.", "pronostici corretti in più"],
+} as const;
+
+export const benchmarks = [
+  { label: 1, total: 7872, baseline: 5034, model: 5208 },
+  { label: 2, total: 7892, baseline: 5076, model: 5224 },
+] as const;
+
+export const ticks = [62, 64, 66, 68] as const;
+export function position(rate: number): `${number}%` {
+  return `${100 * (rate - ticks[0]) / (ticks[3] - ticks[0])}%`;
+}

@@ -19,6 +19,7 @@ import { Icon, Poster, Wordmark, studioCopy } from "./Studio";
 import EloArchive, { Leaders } from "./EloArchive";
 import { nextTournaments } from "./tournament-calendar";
 import { sectionLabels, showroomRoundLabel, surfaceLabel, type Language } from "./view-labels";
+import { benchmarks, comparisonCopy, position, ticks } from "./benchmarks";
 import { visibleUpcomingMatches } from "../worker/upcoming-filter";
 
 type View = "matches" | "previous" | "model" | "showroom" | "rankings";
@@ -733,6 +734,33 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
   </div>;
 }
 
+function BenchmarkChart({language,matches}:{language:Language;matches:string}){
+  const copy = comparisonCopy[language];
+  const pct = (value:number) => value.toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2});
+  return <section className="model-block model-bench">
+    <small>UMTennis · 2023–2025</small>
+    <h2>{copy[0]}</h2>
+    <div className="bench-pairs">
+      {benchmarks.map(({label,total,baseline,model})=>{
+        const low=baseline*100/total, high=model*100/total;
+        return <article key={label}>
+          <header><strong>+{pct(high-low)} {copy[3]}</strong><small>{total.toLocaleString(language)} {matches}</small></header>
+          <div className="bench-values">
+            <span>{copy[label]}<b>{pct(low)}%</b></span>
+            <span>UMTennis<b>{pct(high)}%</b></span>
+          </div>
+          <div className="bench-track" aria-hidden="true">
+            <i style={{left:position(low),right:position(ticks[0]+ticks[3]-high)}}/>
+            {ticks.map(tick=><span key={tick}>{tick}%</span>)}
+          </div>
+          <p>+{model-baseline} {copy[5]}</p>
+        </article>;
+      })}
+    </div>
+    <p>{copy[4]}</p>
+  </section>;
+}
+
 function ModelDetails({language}:{language:Language}){
   const m={
     tr:{featureGeneral:"Genel Elo farkı",featureSurface:"Zemin Elo farkı",featurePoints:"ATP puanı farkı",featureRank:"ATP sıralama farkı",featureTournament:"Turnuvadaki oyun performansı",heroLead:"Geçmişten öğrenir.",heroEm:"Maçtan önce",heroTail:" tahmin eder.",heroIntro:"ATP maç geçmişini, oyuncu güçlerini ve maç öncesinde bilinen koşulları birleştiren bir makine öğrenmesi modeli.",matches:"maç",rankingQuality:"Tahmin ayırt etme gücü",probabilityQuality:"Olasılık kalitesi",architecture:"MODEL YAPISI",perspectives:"İki model, tek olasılık",xgb:"Veriler arasındaki karmaşık ilişkileri ve eşikleri yakalar.",logistic:"Daha istikrarlı bir olasılık tahmini üretir.",final:"İki modelin ağırlıklı ortalaması. Her oyuncu için toplam %100.",neverFuture:"Model geleceği asla görmez",raw:"HAM ATP MAÇI",clean:"TEMİZ MAÇ",invalid:"Geçersiz sonuçlar çıkarıldı",untouched:"DOKUNULMAMIŞ TEST",leakage:"Her özellik yalnızca maçtan önceki bilgilerle hesaplanır.",leakageDetail:"Bir maçın sonucu; aynı maçın Elo, form, H2H veya turnuva içi performansına hiçbir zaman sızmaz.",charts:"PERFORMANCE GRAFİKLERİ",consistent:"Model zaman içinde ne kadar tutarlı?",yearly:"YILLIK FINAL TEST",accuracyYear:"Yıllara göre isabet",partial:"* 2026 verisi sezonun şu ana kadar tamamlanan bölümünü kapsar.",drives:"Tahmini en çok ne etkiliyor?",importanceNote:"Çubuklar her özelliğin XGBoost tahminlerine göreli katkısını gösterir.",confidenceAnalysis:"GÜVEN ANALİZİ",confidenceTitle:"Güven eşiği yükseldikçe isabet artıyor",minimum:"Güven eşiği",accuracy:"İsabet",coverage:"Kapsama",calibration:"Modelin verdiği olasılık ile gerçek sonuç oranı birbirine çok yakın.",guarantee:"Tahmin, garanti değildir.",disclaimer:" UMTennis olasılık üretir; sakatlık, son dakika çekilmesi ve maç sırasında oluşan koşulları bilemez."},
@@ -768,7 +796,7 @@ function ModelDetails({language}:{language:Language}){
       <h1>{m.heroLead}<br/>{language==="tr"?<><em>{m.heroEm}</em>{m.heroTail}</>:<>{m.heroTail}<em>{m.heroEm}</em></>}</h1>
       <p>{m.heroIntro}</p>
       <div className="hero-metrics">
-        <article><small>{words.test} · {m.accuracy}</small><b>66.2<span>%</span></b><p>2023–2025 · 7,892 {m.matches}</p></article>
+        <article><small>{words.test} · {m.accuracy}</small><b>66.19<span>%</span></b><p>2023–2025 · 7,892 {m.matches}</p></article>
         <article><small>ROC–AUC</small><b>0.726</b><p>{m.rankingQuality}</p></article>
         <article><small>LOG LOSS</small><b>0.608</b><p>Brier · 0.211</p></article>
         <article><small>2026 BACKTEST</small><b>65.96<span>%</span></b><p>ROC–AUC · 0.733</p></article>
@@ -776,6 +804,7 @@ function ModelDetails({language}:{language:Language}){
     </div>
 
     <div className="model-content">
+      <BenchmarkChart language={language} matches={m.matches}/>
       <section className="model-block engine-block">
         <div className="block-heading"><span>01</span><div><small>{m.architecture}</small><h2>{m.perspectives}</h2></div></div>
         <div className="ensemble-visual">
