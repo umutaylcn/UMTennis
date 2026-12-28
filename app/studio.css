@@ -397,8 +397,8 @@ input[type=search]::placeholder {color:var(--muted)}
 /* Place labels on the same scale as the dots. Leave room for the end labels. */
 .bench-pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,60px);margin-bottom:16px}
 .bench-pairs article {border-top:1px solid var(--line);padding-top:16px;font-variant-numeric:tabular-nums}
-.bench-pairs header,.bench-values {display:flex;align-items:center;justify-content:space-between;gap:6px}
-.bench-pairs header {flex-wrap:wrap;margin-bottom:16px}
+.bench-values,.bench-gain {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bench-pairs header {text-align:center;margin-bottom:16px}
 .bench-pairs strong {font-size:18px;color:var(--accent)}
 .bench-values {align-items:flex-end;font-size:14px;font-weight:600;color:var(--muted)}
 .bench-values span:last-child {color:var(--accent);text-align:right}
@@ -411,7 +411,8 @@ input[type=search]::placeholder {color:var(--muted)}
 .bench-track i::before,.bench-track .glow-dot {position:absolute;top:50%;transform:translate(-50%,-50%)}
 .bench-track i::before {content:"";left:0;background:var(--muted)}
 .bench-track .glow-dot {left:100%}
-.bench-gain {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.bench-gain {flex-wrap:wrap;font-size:14px;font-weight:600}
+.bench-gain span {display:flex;align-items:center;gap:8px}
 .bench-gain .icon,.bench-gain b {color:var(--accent)}
 .bench-gain .icon {width:19px;height:19px;flex:none}
 .bench-gain b {font-size:21px;letter-spacing:-.025em}

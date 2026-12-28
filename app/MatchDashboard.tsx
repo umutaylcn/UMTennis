@@ -747,7 +747,6 @@ function BenchmarkChart({language, matches, test}: {language: Language; matches:
         <article key={label}>
           <header>
             <strong>+{decimal.format(lift)} {copy[3]}</strong>
-            <small>{total.toLocaleString(language)} {matches}</small>
           </header>
           <div className="bench-values">
             <span>{copy[label]}<b>{decimal.format(low)}%</b></span>
@@ -758,7 +757,8 @@ function BenchmarkChart({language, matches, test}: {language: Language; matches:
             <i style={{left: start + "%", width: span + "%"}}><b className="glow-dot" /></i>
           </div>
           <div className="bench-gain">
-            <Icon name="rankings"/><b>+{extra}</b><span>{copy[5]}</span>
+            <span><Icon name="rankings"/><b>+{extra}</b>{copy[5]}</span>
+            <small>{total.toLocaleString(language)} {matches}</small>
           </div>
         </article>
       ))}
