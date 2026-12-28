@@ -129,7 +129,7 @@ export function Filters({
   for (const v of f.rounds)
     chips.push([t.label(v), { rounds: toggleOption(f.rounds, v) }]);
   if (f.low !== 50 || f.high !== 100)
-    chips.push([f.low + "–" + f.high + "%", { low: 50, high: 100 }]);
+    chips.push([t.percentPrefix + f.low + "–" + f.high + t.percentSuffix, { low: 50, high: 100 }]);
   if (f.result) chips.push([verdict(f.result), { result: "" }]);
   if (f.favorites) chips.push([t.favorites, { favorites: false }]);
   return (
@@ -299,7 +299,6 @@ export function Track({
           />
         </svg>
         <strong>{t.pct(s.accuracy, 2)}</strong>
-        <small>{t.history.accuracy}</small>
       </div>
       <div>
         <h2>
@@ -312,7 +311,7 @@ export function Track({
           )}
         </h2>
         <p>
-          {s.correct} / {s.count} {t.lang === "tr" ? "tahmin" : t.picks.toLocaleLowerCase(t.lang)}
+          {t.history.accuracy} · {s.correct} / {s.count} {t.lang === "tr" ? "tahmin" : t.picks.toLocaleLowerCase(t.lang)}
         </p>
         <div className="distribution">
           {(["correct", "wrong", "void"] as const).map((v) => (

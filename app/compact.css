@@ -212,8 +212,10 @@
   .hit-rate strong { font-size: clamp(50px, 16.8vw, 74px); white-space: nowrap; }
   .hit-rate strong[data-perfect=true] { font-size: min(14vw, 62px); }
   .hit-rate span { font-size: 11px; }
-  .hit-mix { gap: 5px; padding-left: 10px; }
+  .hit-mix { gap: 5px; padding-left: 8px; }
   .hit-mix > div { flex-wrap: wrap; }
+  .hit-rate h2 { max-width: 13em; text-wrap: balance; }
+  .hit-rate h2 svg { flex-shrink: 0; }
   .hit-mix span { font-size: 11px; gap: 4px; }
   .hit-mix b { font-size: 18px; }
   .accuracy .plot { height: 50px; margin-block: 11px; }

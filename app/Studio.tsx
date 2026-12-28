@@ -76,7 +76,7 @@ export function Poster<T extends Fixture>({match,language,caption,portraits,onOp
       </span>
       <span className="poster-odds">
         <span className="poster-quality" title={sectionLabels[language].strength}><Icon name="rankings"/>{showroomRoundLabel(match.round,language)} <b>★</b> {match.match_strength.toLocaleString(language,{minimumFractionDigits:1})}</span>
-        {[match.p1_win_probability,match.p2_win_probability].map((value,n)=><span key={n} className={value>.5?"better":""}>{(value*100).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})}%</span>)}
+        {[match.p1_win_probability,match.p2_win_probability].map((value,n)=><span key={n} className={value>.5?"better":""}>{value.toLocaleString(language,{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1})}</span>)}
       </span>
     </button>
   </article>;

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useDesk } from "./desk";
 export function ConfidenceRange({
   open,
   toggle,
@@ -14,9 +15,10 @@ export function ConfidenceRange({
   value: [number, number];
   onChange: (value: [number, number]) => void;
 }) {
+  const { t } = useDesk();
   const [minimum, maximum] = value;
-  const low = <span data-changed={minimum !== 50}>{minimum}<span className="range-unit">%</span></span>;
-  const high = <span data-changed={maximum !== 100}>{maximum}%</span>;
+  const low = <span data-changed={minimum !== 50}>{t.percentPrefix}{minimum}<span className="range-unit">{t.percentSuffix}</span></span>;
+  const high = <span data-changed={maximum !== 100}>{t.pct(maximum, 0)}</span>;
   const start = (minimum - 50) * 2;
   const end = (maximum - 50) * 2;
   const popover = (
@@ -46,7 +48,7 @@ export function ConfidenceRange({
           max="100"
           step="1"
           value={minimum}
-          aria-label={`${label} minimum`}
+          aria-label={`${label} ${t.min}`}
           onChange={(event) =>
             onChange([Math.min(Number(event.target.value), maximum), maximum])
           }
@@ -57,15 +59,15 @@ export function ConfidenceRange({
           max="100"
           step="1"
           value={maximum}
-          aria-label={`${label} maximum`}
+          aria-label={`${label} ${t.max}`}
           onChange={(event) =>
             onChange([minimum, Math.max(Number(event.target.value), minimum)])
           }
         />
       </div>
       <div className="confidence-range-limits">
-        <span>50%</span>
-        <span>100%</span>
+        <span>{t.pct(50, 0)}</span>
+        <span>{t.pct(100, 0)}</span>
       </div>
     </div>
   );
@@ -76,7 +78,7 @@ export function ConfidenceRange({
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={`${label} ${minimum}%–${maximum}%`}
+        aria-label={`${label} ${t.pct(minimum, 0)}–${t.pct(maximum, 0)}`}
         aria-expanded={open}
         onClick={toggle}
       >

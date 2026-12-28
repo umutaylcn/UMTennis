@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import copy from "../app/labels.json" with { type: "json" };
 import { comparisons, position, ticks } from "../app/benchmarks.ts";
 
 test("Model compares paired predictions before rounding percentage points", () => {
@@ -18,5 +19,18 @@ test("Benchmark ticks and both markers share the 62–68% scale", () => {
     assert.ok(start > 0 && span > 0 && start + span < 100);
     assert.ok(Math.abs(start - (low - 62) / 6 * 100) < 1e-8);
     assert.ok(Math.abs(start + span - (high - 62) / 6 * 100) < 1e-8);
+  }
+});
+
+test("All languages use the same accuracy term in Results and Model", () => {
+  const terms = {
+    en: "Accuracy", tr: "Doğruluk yüzdesi", fr: "Taux de réussite",
+    es: "Porcentaje de aciertos", de: "Trefferquote", it: "Accuratezza",
+  };
+  for (const [lang, labels] of Object.entries(copy)) {
+    assert.equal(labels.history.accuracy, Reflect.get(terms, lang));
+    assert.equal(labels.model.accuracy, labels.history.accuracy);
+    assert.deepEqual(Object.keys(labels.model).sort(), Object.keys(copy.en.model).sort());
+    assert.ok(Object.values(labels.model).every(value => value.trim().length > 0));
   }
 });

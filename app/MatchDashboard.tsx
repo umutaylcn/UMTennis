@@ -35,6 +35,8 @@ import type {Result as PreviousMatch} from "./profile";
 type PrimeMatch = Prediction & {p1_season:number; p2_season:number; h2h_through_season:number};
 const SHOWROOM_MATCHES:PrimeMatch[]=primeShowroom.matches.map(match=>({...match,schedule_precision:"date_only"}));
 const primeMatchesById=new Map(SHOWROOM_MATCHES.map(match=>[match.match_id,match]));
+// Federer–Nadal, Sinner–Alcaraz, Sampras–Agassi, independent of archive order.
+const homeDuels = [-101, -111, -105].flatMap(id => primeMatchesById.get(id) ?? []);
 const primeDescription={
   en:"Fantasy matchups scored by our ATP model using historical season-end or latest available form and Elo.",
   tr:"ATP modelimizin geçmiş sezon sonu ya da en son kaydedilen form ve Elo verileriyle tahmin ettiği hayal maçları.",
@@ -737,7 +739,7 @@ function CustomSelect({label,value,options,onChange,className=""}:{label:string;
 
 function BenchmarkChart({language, matches, test}: {language: Language; matches: string; test: string}) {
   const copy = comparisonCopy[language];
-  const decimal = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const { num, pct } = dictionary(language, "local");
   return <section className="model-block model-bench">
     <div className="block-heading"><span>01</span><div>
       <small>{test} · 2023–2025</small><h2>{copy[0]}</h2>
@@ -746,14 +748,14 @@ function BenchmarkChart({language, matches, test}: {language: Language; matches:
       {comparisons.map(({label, total, low, high, lift, extra, start, span}) => (
         <article key={label}>
           <header>
-            <strong>+{decimal.format(lift)} {copy[3]}</strong>
+            <strong>+{num(lift, 2)} {copy[3]}</strong>
           </header>
           <div className="bench-values">
-            <span>{copy[label]}<b>{decimal.format(low)}%</b></span>
-            <span>UMTennis<b>{decimal.format(high)}%</b></span>
+            <span>{copy[label]}<b>{pct(low, 2)}</b></span>
+            <span>UMTennis<b>{pct(high, 2)}</b></span>
           </div>
           <div className="bench-track" aria-hidden="true">
-            {ticks.map(tick => <span key={tick} style={{left: position(tick) + "%"}}>{tick}%</span>)}
+            {ticks.map(tick => <span key={tick} style={{left: position(tick) + "%"}}>{pct(tick, 0)}</span>)}
             <i style={{left: start + "%", width: span + "%"}}><b className="glow-dot" /></i>
           </div>
           <div className="bench-gain">
@@ -768,14 +770,8 @@ function BenchmarkChart({language, matches, test}: {language: Language; matches:
 }
 
 function ModelDetails({language}:{language:Language}){
-  const m={
-    tr:{featureGeneral:"Genel Elo farkı",featureSurface:"Zemin Elo farkı",featurePoints:"ATP puanı farkı",featureRank:"ATP sıralama farkı",featureTournament:"Turnuvadaki oyun performansı",heroLead:"Geçmişten öğrenir.",heroEm:"Maçtan önce",heroTail:" tahmin eder.",heroIntro:"ATP maç geçmişini, oyuncu güçlerini ve maç öncesinde bilinen koşulları birleştiren bir makine öğrenmesi modeli.",matches:"maç",rankingQuality:"Tahmin ayırt etme gücü",probabilityQuality:"Olasılık kalitesi",architecture:"MODEL YAPISI",perspectives:"İki model, tek olasılık",xgb:"Veriler arasındaki karmaşık ilişkileri ve eşikleri yakalar.",logistic:"Daha istikrarlı bir olasılık tahmini üretir.",final:"İki modelin ağırlıklı ortalaması. Her oyuncu için toplam %100.",neverFuture:"Model geleceği asla görmez",raw:"HAM ATP MAÇI",clean:"TEMİZ MAÇ",invalid:"Geçersiz sonuçlar çıkarıldı",untouched:"DOKUNULMAMIŞ TEST",leakage:"Her özellik yalnızca maçtan önceki bilgilerle hesaplanır.",leakageDetail:"Bir maçın sonucu; aynı maçın Elo, form, H2H veya turnuva içi performansına hiçbir zaman sızmaz.",charts:"PERFORMANCE GRAFİKLERİ",consistent:"Model zaman içinde ne kadar tutarlı?",yearly:"YILLIK FINAL TEST",accuracyYear:"Yıllara göre isabet",partial:"* 2026 verisi sezonun şu ana kadar tamamlanan bölümünü kapsar.",drives:"Tahmini en çok ne etkiliyor?",importanceNote:"Çubuklar her özelliğin XGBoost tahminlerine göreli katkısını gösterir.",confidenceAnalysis:"GÜVEN ANALİZİ",confidenceTitle:"Güven eşiği yükseldikçe isabet artıyor",minimum:"Güven eşiği",accuracy:"İsabet",coverage:"Kapsama",calibration:"Modelin verdiği olasılık ile gerçek sonuç oranı birbirine çok yakın.",guarantee:"Tahmin, garanti değildir.",disclaimer:" UMTennis olasılık üretir; sakatlık, son dakika çekilmesi ve maç sırasında oluşan koşulları bilemez."},
-    en:{featureGeneral:"General Elo difference",featureSurface:"Surface Elo difference",featurePoints:"ATP ranking points difference",featureRank:"ATP ranking difference",featureTournament:"In-tournament game performance",heroLead:"Built on history.",heroEm:"before the match.",heroTail:"Ready ",heroIntro:"A leakage-free machine learning model combining ATP match history, player strength and everything known before the first serve.",matches:"matches",rankingQuality:"Ranking quality",probabilityQuality:"Probability quality",architecture:"MODEL ARCHITECTURE",perspectives:"Two perspectives, one probability",xgb:"Captures complex relationships and thresholds between features.",logistic:"Adds stable, interpretable and well-calibrated probabilities.",final:"Weighted average of both models. Always totals 100% across both players.",neverFuture:"The model never sees the future",raw:"RAW ATP MATCHES",clean:"CLEAN MATCHES",invalid:"Invalid results removed",untouched:"UNTOUCHED TEST",leakage:"Every feature is calculated only from information available before that match.",leakageDetail:"A result never leaks into that match's Elo, form, H2H or in-tournament performance features.",charts:"PERFORMANCE CHARTS",consistent:"How consistent is the model over time?",yearly:"YEARLY FINAL TEST",accuracyYear:"Accuracy by year",partial:"* 2026 uses the currently available partial-season backtest.",drives:"What drives the prediction?",importanceNote:"Values show XGBoost feature importance and are not win probabilities on their own.",confidenceAnalysis:"CONFIDENCE ANALYSIS",confidenceTitle:"Higher confidence, higher accuracy",minimum:"Minimum confidence",accuracy:"Accuracy",coverage:"Coverage",calibration:"Predicted probabilities closely match observed win rates.",guarantee:"A prediction is not a guarantee.",disclaimer:" UMTennis estimates probability; it cannot know injuries, late withdrawals or conditions that emerge during a match."},
-    fr:{featureGeneral:"Écart Elo général",featureSurface:"Écart Elo par surface",featurePoints:"Écart de points ATP",featureRank:"Écart au classement ATP",featureTournament:"Performance dans le tournoi",heroLead:"Construit sur l'historique.",heroEm:"avant le match.",heroTail:"Prêt ",heroIntro:"Un modèle de machine learning sans fuite de données combinant l'historique ATP, la force des joueurs et les informations connues avant le premier service.",matches:"matchs",rankingQuality:"Pouvoir de classement",probabilityQuality:"Qualité des probabilités",architecture:"ARCHITECTURE DU MODÈLE",perspectives:"Deux perspectives, une probabilité",xgb:"Détecte les relations complexes et les seuils entre les variables.",logistic:"Ajoute des probabilités stables, interprétables et bien calibrées.",final:"Moyenne pondérée des deux modèles. Le total est toujours de 100 %.",neverFuture:"Le modèle ne voit jamais le futur",raw:"MATCHS ATP BRUTS",clean:"MATCHS NETTOYÉS",invalid:"Résultats invalides supprimés",untouched:"TEST INTACT",leakage:"Chaque variable utilise uniquement les informations disponibles avant le match.",leakageDetail:"Le résultat d'un match ne fuite jamais dans son Elo, sa forme, son H2H ou ses performances dans le tournoi.",charts:"GRAPHIQUES DE PERFORMANCE",consistent:"Le modèle reste-t-il constant dans le temps ?",yearly:"TEST FINAL ANNUEL",accuracyYear:"Précision par année",partial:"* La valeur 2026 utilise le backtest partiel disponible.",drives:"Qu'est-ce qui influence la prédiction ?",importanceNote:"Ces valeurs indiquent l'importance des variables XGBoost et ne sont pas des probabilités de victoire.",confidenceAnalysis:"ANALYSE DE CONFIANCE",confidenceTitle:"Plus de confiance, plus de précision",minimum:"Confiance minimale",accuracy:"Précision",coverage:"Couverture",calibration:"Les probabilités prédites correspondent étroitement aux taux de victoire observés.",guarantee:"Une prédiction n'est pas une garantie.",disclaimer:" UMTennis estime une probabilité ; il ne peut pas connaître les blessures, forfaits tardifs ou conditions apparues pendant le match."},
-    es:{featureGeneral:"Diferencia de Elo general",featureSurface:"Diferencia de Elo por superficie",featurePoints:"Diferencia de puntos ATP",featureRank:"Diferencia de ranking ATP",featureTournament:"Rendimiento en el torneo",heroLead:"Construido con el historial.",heroEm:"antes del partido.",heroTail:"Listo ",heroIntro:"Un modelo de machine learning sin data leakage que combina el historial ATP, la fuerza de los jugadores y lo conocido antes del primer saque.",matches:"partidos",rankingQuality:"Calidad de clasificación",probabilityQuality:"Calidad de probabilidad",architecture:"ARQUITECTURA DEL MODELO",perspectives:"Dos perspectivas, una probabilidad",xgb:"Captura relaciones complejas y umbrales entre variables.",logistic:"Aporta probabilidades estables, interpretables y bien calibradas.",final:"Promedio ponderado de ambos modelos. Siempre suma 100 % entre los jugadores.",neverFuture:"El modelo nunca ve el futuro",raw:"PARTIDOS ATP CRUDOS",clean:"PARTIDOS LIMPIOS",invalid:"Resultados inválidos eliminados",untouched:"TEST SIN TOCAR",leakage:"Cada variable se calcula solo con información disponible antes del partido.",leakageDetail:"El resultado nunca se filtra en el Elo, la forma, el H2H o el rendimiento del mismo partido.",charts:"GRÁFICOS DE RENDIMIENTO",consistent:"¿Qué tan consistente es el modelo con el tiempo?",yearly:"TEST FINAL ANUAL",accuracyYear:"Precisión por año",partial:"* El valor de 2026 usa el backtest parcial disponible.",drives:"¿Qué impulsa la predicción?",importanceNote:"Los valores muestran la importancia de variables en XGBoost y no equivalen a probabilidades de victoria.",confidenceAnalysis:"ANÁLISIS DE CONFIANZA",confidenceTitle:"Más confianza, mayor precisión",minimum:"Confianza mínima",accuracy:"Precisión",coverage:"Cobertura",calibration:"Las probabilidades predichas se acercan a las tasas de victoria observadas.",guarantee:"Una predicción no es una garantía.",disclaimer:" UMTennis estima probabilidades; no puede conocer lesiones, retiros de última hora o condiciones surgidas durante el partido."},
-    de:{featureGeneral:"Allgemeine Elo-Differenz",featureSurface:"Belag-Elo-Differenz",featurePoints:"ATP-Punktedifferenz",featureRank:"ATP-Rangdifferenz",featureTournament:"Leistung im Turnier",heroLead:"Auf Historie aufgebaut.",heroEm:"vor dem Match.",heroTail:"Bereit ",heroIntro:"Ein leakage-freies Machine-Learning-Modell aus ATP-Matchhistorie, Spielerstärke und allen vor dem ersten Aufschlag bekannten Informationen.",matches:"Matches",rankingQuality:"Rangqualität",probabilityQuality:"Wahrscheinlichkeitsqualität",architecture:"MODELLARCHITEKTUR",perspectives:"Zwei Perspektiven, eine Wahrscheinlichkeit",xgb:"Erkennt komplexe Zusammenhänge und Schwellenwerte zwischen Features.",logistic:"Ergänzt stabile, interpretierbare und gut kalibrierte Wahrscheinlichkeiten.",final:"Gewichteter Mittelwert beider Modelle. Zusammen immer 100 %.",neverFuture:"Das Modell sieht niemals die Zukunft",raw:"ROHE ATP-MATCHES",clean:"BEREINIGTE MATCHES",invalid:"Ungültige Ergebnisse entfernt",untouched:"UNBERÜHRTER TEST",leakage:"Jedes Feature wird nur aus Informationen vor dem Match berechnet.",leakageDetail:"Ein Ergebnis fließt nie in Elo, Form, H2H oder Turnierleistung desselben Matches ein.",charts:"PERFORMANCE-DIAGRAMME",consistent:"Wie konstant ist das Modell über die Zeit?",yearly:"JÄHRLICHER FINALTEST",accuracyYear:"Genauigkeit nach Jahr",partial:"* Der Wert 2026 verwendet den aktuell verfügbaren Teil-Saison-Backtest.",drives:"Was beeinflusst die Prognose?",importanceNote:"Die Werte zeigen die XGBoost-Feature-Importance und sind keine Siegchancen.",confidenceAnalysis:"KONFIDENZANALYSE",confidenceTitle:"Höhere Konfidenz, höhere Genauigkeit",minimum:"Minimale Konfidenz",accuracy:"Genauigkeit",coverage:"Abdeckung",calibration:"Die vorhergesagten Wahrscheinlichkeiten liegen nahe an den beobachteten Siegraten.",guarantee:"Eine Prognose ist keine Garantie.",disclaimer:" UMTennis schätzt Wahrscheinlichkeiten; Verletzungen, kurzfristige Absagen oder Matchbedingungen sind nicht vorhersehbar."},
-    it:{featureGeneral:"Differenza Elo generale",featureSurface:"Differenza Elo per superficie",featurePoints:"Differenza punti ATP",featureRank:"Differenza ranking ATP",featureTournament:"Rendimento nel torneo",heroLead:"Costruito sulla storia.",heroEm:"prima della partita.",heroTail:"Pronto ",heroIntro:"Un modello di machine learning senza data leakage che combina storico ATP, forza dei giocatori e informazioni note prima del primo servizio.",matches:"partite",rankingQuality:"Qualità del ranking",probabilityQuality:"Qualità delle probabilità",architecture:"ARCHITETTURA DEL MODELLO",perspectives:"Due prospettive, una probabilità",xgb:"Coglie relazioni complesse e soglie tra le feature.",logistic:"Aggiunge probabilità stabili, interpretabili e ben calibrate.",final:"Media ponderata dei due modelli. Il totale tra i giocatori è sempre 100%.",neverFuture:"Il modello non vede mai il futuro",raw:"PARTITE ATP GREZZE",clean:"PARTITE PULITE",invalid:"Risultati non validi rimossi",untouched:"TEST INALTERATO",leakage:"Ogni feature è calcolata solo con informazioni disponibili prima della partita.",leakageDetail:"Il risultato non entra mai nell'Elo, nella forma, nell'H2H o nel rendimento della stessa partita.",charts:"GRAFICI DELLE PRESTAZIONI",consistent:"Quanto è costante il modello nel tempo?",yearly:"TEST FINALE ANNUALE",accuracyYear:"Precisione per anno",partial:"* Il valore 2026 usa il backtest parziale attualmente disponibile.",drives:"Cosa influenza il pronostico?",importanceNote:"I valori mostrano la feature importance di XGBoost e non sono probabilità di vittoria.",confidenceAnalysis:"ANALISI DELL'AFFIDABILITÀ",confidenceTitle:"Più affidabilità, maggiore precisione",minimum:"Affidabilità minima",accuracy:"Precisione",coverage:"Copertura",calibration:"Le probabilità previste sono molto vicine ai tassi di vittoria osservati.",guarantee:"Un pronostico non è una garanzia.",disclaimer:" UMTennis stima probabilità; non può conoscere infortuni, ritiri dell'ultimo minuto o condizioni emerse durante la partita."},
-  }[language];
+  const words=dictionary(language,"local");
+  const m=words.model;
   const features=[
     {name:m.featureGeneral,value:100,weight:22.1},
     {name:m.featureSurface,value:60,weight:13.3},
@@ -784,12 +780,11 @@ function ModelDetails({language}:{language:Language}){
     {name:m.featureTournament,value:7,weight:1.5},
   ];
   const [threshold,setThreshold]=useState(1);
-  const words=dictionary(language,"local");
   const confidence=[
-    {label:"≥ 60%",accuracy:71.9,coverage:67.8},
-    {label:"≥ 70%",accuracy:78.0,coverage:39.7},
-    {label:"≥ 80%",accuracy:84.5,coverage:18.0},
-    {label:"≥ 90%",accuracy:94.4,coverage:4.8},
+    {label:"≥ "+words.pct(60, 0),accuracy:71.9,coverage:67.8},
+    {label:"≥ "+words.pct(70, 0),accuracy:78.0,coverage:39.7},
+    {label:"≥ "+words.pct(80, 0),accuracy:84.5,coverage:18.0},
+    {label:"≥ "+words.pct(90, 0),accuracy:94.4,coverage:4.8},
   ];
   const yearlyPerformance=[
     {year:"2023",accuracy:66.01},{year:"2024",accuracy:66.48},{year:"2025",accuracy:66.09},{year:"2026*",accuracy:65.96},
@@ -805,7 +800,7 @@ function ModelDetails({language}:{language:Language}){
       viewBox={`0 0 ${width} 204`} role="img" aria-label={m.accuracyYear}>
       {[65,66,67,68].map(tick => <g key={tick}>
         <line x1={compact ? 43 : 65} x2={last} y1={yearlyY(tick)} y2={yearlyY(tick)}/>
-        <text x={compact ? 0 : 12} y={yearlyY(tick) + 5}>{tick}%</text>
+        <text x={compact ? 0 : 12} y={yearlyY(tick) + 5}>{words.pct(tick, 0)}</text>
       </g>)}
       <polyline className="chart-area-line" points={path}/>
       {yearlyPerformance.map((point, i) => <g className="chart-point" key={point.year}>
@@ -817,14 +812,14 @@ function ModelDetails({language}:{language:Language}){
   }
   return <section className="model-page">
     <div className="model-hero">
-      <div className="model-eyebrow"><Icon name="model"/> UMTennis · {words.about}</div>
+      <div className="model-eyebrow"><Icon name="model"/> UMTENNIS · {words.about}</div>
       <h1>{m.heroLead}<br/>{language==="tr"?<><em>{m.heroEm}</em>{m.heroTail}</>:<>{m.heroTail}<em>{m.heroEm}</em></>}</h1>
       <p>{m.heroIntro}</p>
       <div className="hero-metrics">
-        <article><small>{words.test} · {m.accuracy}</small><b>{words.num(fullTest.high,2)}<span>%</span></b><p>2023–2025 · {fullTest.total.toLocaleString(language)} {m.matches}</p></article>
+        <article><small>{words.test} · {m.accuracy}</small><b>{words.percentPrefix && <span>{words.percentPrefix}</span>}{words.num(fullTest.high,2)}{words.percentSuffix && <span>{words.percentSuffix}</span>}</b><p>2023–2025 · {fullTest.total.toLocaleString(language)} {m.matches}</p></article>
         <article><small>ROC–AUC</small><b>{words.num(0.726,3)}</b><p>{m.rankingQuality}</p></article>
-        <article><small>LOG LOSS</small><b>{words.num(0.608,3)}</b><p>Brier · {words.num(0.211,3)}</p></article>
-        <article><small>2026 BACKTEST</small><b>{words.num(65.96,2)}<span>%</span></b><p>ROC–AUC · {words.num(0.733,3)}</p></article>
+        <article><small>{m.logLoss}</small><b>{words.num(0.608,3)}</b><p>Brier · {words.num(0.211,3)}</p></article>
+        <article><small>{m.backtest}</small><b>{words.percentPrefix && <span>{words.percentPrefix}</span>}{words.num(65.96,2)}{words.percentSuffix && <span>{words.percentSuffix}</span>}</b><p>ROC–AUC · {words.num(0.733,3)}</p></article>
       </div>
     </div>
 
@@ -833,21 +828,21 @@ function ModelDetails({language}:{language:Language}){
       <section className="model-block engine-block">
         <div className="block-heading"><span>02</span><div><small>{m.architecture}</small><h2>{m.perspectives}</h2></div></div>
         <div className="ensemble-visual">
-          <article className="model-node"><div className="node-index">60%</div><small>NON-LINEAR</small><h3>XGBoost</h3><p>{m.xgb}</p></article>
+          <article className="model-node"><div className="node-index">{words.pct(60, 0)}</div><small>{m.nonlinear}</small><h3>XGBoost</h3><p>{m.xgb}</p></article>
           <div className="ensemble-join"><i/><span>+</span><i/></div>
-          <article className="model-node"><div className="node-index">40%</div><small>LINEAR</small><h3>Logistic Regression</h3><p>{m.logistic}</p></article>
+          <article className="model-node"><div className="node-index">{words.pct(40, 0)}</div><small>{m.linear}</small><h3>{m.regression}</h3><p>{m.logistic}</p></article>
           <div className="ensemble-arrow">→</div>
-          <article className="model-node final-node"><span className="glow-dot output-dot" aria-hidden="true"/><small>FINAL OUTPUT</small><h3>{words.match.prediction}</h3><p>{m.final}</p></article>
+          <article className="model-node final-node"><span className="glow-dot output-dot" aria-hidden="true"/><small>{m.output}</small><h3>{words.match.prediction}</h3><p>{m.final}</p></article>
         </div>
       </section>
 
       <section className="model-block process-block">
-        <div className="block-heading"><span>03</span><div><small>LEAKAGE-FREE PIPELINE</small><h2>{m.neverFuture}</h2></div></div>
+        <div className="block-heading"><span>03</span><div><small>{m.pipeline}</small><h2>{m.neverFuture}</h2></div></div>
         <div className="process-line">
           <article><b>{(148669).toLocaleString(language)}</b><small>{m.raw}</small><p>1981–2026</p></article><i>→</i>
           <article><b>{(120917).toLocaleString(language)}</b><small>{m.clean}</small><p>{m.invalid}</p></article><i>→</i>
-          <article><b>119</b><small>{words.features}</small><p>Elo · Form · H2H · Surface</p></article><i>→</i>
-          <article><b>5</b><small>TIME-SERIES CV FOLDS</small><p>1990–2022</p></article><i>→</i>
+          <article><b>119</b><small>{words.features}</small><p>{m.inputs}</p></article><i>→</i>
+          <article><b>5</b><small>{m.folds}</small><p>1990–2022</p></article><i>→</i>
           <article className="process-highlight"><b>{fullTest.total.toLocaleString(language)}</b><small>{m.untouched}</small><p>2023–2025</p></article>
         </div>
         <div className="leakage-note"><span>✓</span><p><b>{m.leakage}</b><small>{m.leakageDetail}</small></p></div>
@@ -868,7 +863,7 @@ function ModelDetails({language}:{language:Language}){
 
       <div className="model-two-column">
         <section className="model-block feature-block">
-          <div className="block-heading"><span>05</span><div><small>FEATURE IMPORTANCE</small><h2>{m.drives}</h2></div></div>
+          <div className="block-heading"><span>05</span><div><small>{m.importance}</small><h2>{m.drives}</h2></div></div>
           <div className="feature-bars">{features.map(feature=><div className="feature-bar" key={feature.name}><div><span>{feature.name}</span><b>{words.pct(feature.weight)}</b></div><i><span style={{width:`${feature.value}%`}}/></i></div>)}</div>
           <p className="feature-footnote">{m.importanceNote}</p>
         </section>
@@ -877,13 +872,13 @@ function ModelDetails({language}:{language:Language}){
           <div className="block-heading"><span>06</span><div><small>{m.confidenceAnalysis}</small><h2>{m.confidenceTitle}</h2></div></div>
           <div className="confidence-table"><div className="confidence-head"><span>{m.minimum}</span><span>{m.accuracy}</span><span>{m.coverage}</span></div>{confidence.map((row,i)=><button type="button" aria-pressed={i===threshold} onClick={()=>setThreshold(i)} className="confidence-row" key={row.label}><b>{row.label}</b><strong>{words.pct(row.accuracy)}</strong><span>{words.pct(row.coverage)}</span></button>)}</div>
           <div className="threshold-plot" aria-live="polite">{(["accuracy","coverage"] as const).map(k=><div key={k}><span>{m[k]} · {words.pct(confidence[threshold][k])}</span><i style={{width:confidence[threshold][k]+"%"}}/></div>)}</div>
-          <div className="calibration-card"><small>EXPECTED CALIBRATION ERROR</small><b>{words.num(0.0052,4)}</b><p>{m.calibration}</p></div>
+          <div className="calibration-card"><small>{m.error}</small><b>{words.num(0.0052,4)}</b><p>{m.calibration}</p></div>
         </section>
       </div>
 
       <section className="model-disclaimer"><span>UM</span><p><b>{m.guarantee}</b>{m.disclaimer}</p></section>
       <details className="photo-credits"><summary>{words.credit}</summary><p>
-        <a href="https://github.com/umutaylcn/umtennis-api">UMTennis API · MIT</a> / <a href="https://github.com/JeffSackmann/tennis_atp">ATP · Jeff Sackmann · CC BY-NC-SA 4.0</a> / <a href="https://github.com/Aneeshers/tennis-sackmann-archive">Aneeshers · ATP archive</a> / <a href="https://github.com/umutaylcn/UMTennis/blob/main/PLAYER_PHOTO_SOURCES.md">UMTennis · Photo credits</a></p><p>Player portraits are edited cutouts of source photographs. <a href="https://commons.wikimedia.org/wiki/File:Casper_Ruud_(2023_US_Open)_01.jpg" target="_blank" rel="noreferrer">Casper Ruud</a>, <a href="https://commons.wikimedia.org/wiki/File:Mattia_Bellucci_(2024_DC_Open)_02.jpg" target="_blank" rel="noreferrer">Mattia Bellucci</a> and <a href="https://commons.wikimedia.org/wiki/File:Timofey_Skatov_(2026_US_Open)_01.jpg" target="_blank" rel="noreferrer">Timofey Skatov</a>: Hameltion, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Bernard_Tomic_2,_Wimbledon_2013_-_Diliff.jpg" target="_blank" rel="noreferrer">Bernard Tomic</a>: David Iliff, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Marcos_Giron_((SA)_at_2014_USOPEN.jpg" target="_blank" rel="noreferrer">Marcos Giron</a>: Emmett Hume, CC BY-SA 4.0. <a href="https://www.tennismagazin.de/news/max-schoenhaus-im-portraet-der-zocker-aus-dem-sauerland/" target="_blank" rel="noreferrer">Max Schoenhaus</a>: Imago / Hasenkopf. Backgrounds were removed and portraits cropped or resized.</p></details>
+        <a href="https://github.com/umutaylcn/umtennis-api">UMTennis API · MIT</a> / <a href="https://github.com/JeffSackmann/tennis_atp">ATP · Jeff Sackmann · CC BY-NC-SA 4.0</a> / <a href="https://github.com/Aneeshers/tennis-sackmann-archive">Aneeshers · {m.archive}</a> / <a href="https://github.com/umutaylcn/UMTennis/blob/main/PLAYER_PHOTO_SOURCES.md">UMTennis · {m.credits}</a></p><p>{m.portraits} <a href="https://commons.wikimedia.org/wiki/File:Casper_Ruud_(2023_US_Open)_01.jpg" target="_blank" rel="noreferrer">Casper Ruud</a>, <a href="https://commons.wikimedia.org/wiki/File:Mattia_Bellucci_(2024_DC_Open)_02.jpg" target="_blank" rel="noreferrer">Mattia Bellucci</a>, <a href="https://commons.wikimedia.org/wiki/File:Timofey_Skatov_(2026_US_Open)_01.jpg" target="_blank" rel="noreferrer">Timofey Skatov</a>: Hameltion, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Bernard_Tomic_2,_Wimbledon_2013_-_Diliff.jpg" target="_blank" rel="noreferrer">Bernard Tomic</a>: David Iliff, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Marcos_Giron_((SA)_at_2014_USOPEN.jpg" target="_blank" rel="noreferrer">Marcos Giron</a>: Emmett Hume, CC BY-SA 4.0. <a href="https://www.tennismagazin.de/news/max-schoenhaus-im-portraet-der-zocker-aus-dem-sauerland/" target="_blank" rel="noreferrer">Max Schoenhaus</a>: Imago / Hasenkopf.</p></details>
     </div>
   </section>;
 }
@@ -1186,10 +1181,10 @@ export function MatchDashboard(){
         </div>
         <div className="dream-section">
           <div><h2>{words.collection}</h2><span>{demoCopy.badge}</span><button onClick={()=>navigate("showroom")}>{sectionLabels[language].showroom}<Icon name="right"/></button></div>
-          <div className="dream-grid">{[0,6,7].map(i=><Poster key={i} match={SHOWROOM_MATCHES[i]} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openScenario}/>)}</div>
+          <div className="dream-grid">{homeDuels.map(match=><Poster key={match.match_id} match={match} language={language} caption={demoCopy.badge} portraits={duelPortraits} onOpen={openScenario}/>)}</div>
         </div>
       </>}
-      {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{loadingPercent}%</strong></span></div>}
+      {!isShowroom&&status==="loading"&&<div className="match-loading-inline" role="status" aria-live="polite"><LoadingTennisBall/><span className="match-loading-caption"><span>{t.loading}</span><strong title={estimateLabel}>{words.pct(loadingPercent, 0)}</strong></span></div>}
       {!isShowroom&&status==="error"&&<div className="match-loading-inline match-load-error"><span>{t.failed}</span><button type="button" onClick={retryUpcoming}>{retryLabel}</button></div>}
       {!isShowroom&&availableMatches.length>0&&<>
         <DayRail days={calendar.days} active={calendar.active} pick={setDay}/>
@@ -1241,7 +1236,7 @@ export function MatchDashboard(){
             </div>
             <div className="metric-comparisons h2h-comparisons">
               <ComparisonRow label={primeMatch?`${t.h2h} · ≤${primeMatch.h2h_through_season}`:t.h2h} left={prediction.h2h.p1_wins} right={prediction.h2h.p2_wins}/>
-              <ComparisonRow label={`${surfaceLabel(selected.surface,language)} ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
+              <ComparisonRow label={`${surfaceLabel(selected.surface,language)} · ${t.surfaceH2h}`} left={prediction.h2h.p1_surface_wins} right={prediction.h2h.p2_surface_wins}/>
             </div>
             <details className="point-detail">
               <summary>{words.points} <Icon name="right"/></summary>

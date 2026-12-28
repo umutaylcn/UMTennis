@@ -76,8 +76,11 @@ test("loads public match data without waiting for the Python API", async () => {
   assert.match(dashboard, /if\(previousRequested\.current\)return/);
   assert.match(dashboard, /<Track rows=\{previousMatches\}/);
   assert.match(dashboard, /XGBoost/);
-  assert.match(dashboard, /Logistic Regression/);
-  assert.match(dashboard, /Accuracy by year/i);
+  const labels = JSON.parse(await readFile(new URL("../app/labels.json", import.meta.url), "utf8"));
+  assert.match(dashboard, /m\.regression/);
+  assert.match(dashboard, /m\.accuracyYear/);
+  assert.equal(labels.en.model.regression, "Logistic Regression");
+  assert.equal(labels.en.model.accuracyYear, "Accuracy by year");
 });
 
 test("ships the generated upcoming snapshot as a static asset", async () => {

@@ -449,6 +449,7 @@ input[type=search]::placeholder {color:var(--muted)}
 .node-index {float:right;font-size:30px}
 .ensemble-join,.ensemble-arrow,.process-line>i {color:var(--muted);font-style:normal;font-weight:600}
 .process-line b {font-size:36px}
+.process-line small {hyphens:auto;overflow-wrap:anywhere}
 .leakage-note,.model-disclaimer {margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
 .leakage-note span,.model-disclaimer b {color:var(--accent);margin-right:7px}
 .leakage-note small {display:block;font-weight:400;letter-spacing:0;font-size:14px}
