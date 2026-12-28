@@ -1,10 +1,12 @@
 # UMTennis
 
-**ATP singles predictions, player histories and a public record of how the model performed.**
+**ATP singles win probabilities, player histories and a public prediction record.**
 
 [Live demo](https://prediction.umtennis.workers.dev) · [Web](https://github.com/umutaylcn/UMTennis) · [Mobile](https://github.com/umutaylcn/UMTennis-mobile) · [ML pipeline & API](https://github.com/umutaylcn/umtennis-api)
 
 [![UMTennis web app](public/og.png)](https://prediction.umtennis.workers.dev)
+
+In the 2023–2025 test, UMTennis predicted **174 more winners** than a strategy of always picking the higher-ranked player. [Compare the model with ATP rankings and Elo](#how-well-does-it-predict).
 
 ## Try it in a minute
 
@@ -16,12 +18,16 @@ On match days, **Matches** groups upcoming fixtures by date. Between events, it 
 
 ## How well does it predict?
 
-The model combines **60% XGBoost and 40% Logistic Regression** using 119 pre-match features. On the 2023–2025 held-out test, it picked the winner in **66.19% of 7,892 matches**, compared with **64.32%** for general Elo alone.
+The pipeline builds 119 pre-match features, including surface Elo, recent form and head-to-head records. Five model families were evaluated using expanding-window cross-validation. The selected ensemble combines **60% XGBoost and 40% logistic regression**.
+
+**Full test · 7,892 matches (2023–2025).** UMTennis correctly predicted 5,224 winners. It also improved on general Elo for both probability metrics, log loss and Brier score.
 
 | 2023–2025 test | Accuracy | ROC-AUC | Log loss ↓ | Brier score ↓ |
 | --- | ---: | ---: | ---: | ---: |
 | General Elo | 64.32% | 0.705 | 0.631 | 0.220 |
 | UMTennis | 66.19% | 0.726 | 0.608 | 0.211 |
+
+**ATP ranking comparison · 7,872 matches.** Excluding 20 matches with a missing pre-match rank, UMTennis picked 5,208 winners (**66.16%**) versus 5,034 (**63.95%**) for always choosing the higher-ranked player. That is a **2.21 percentage point** advantage on the same matches. [Year-by-year breakdown and calculation](https://github.com/umutaylcn/umtennis-api#atp-ranking-baseline)
 
 The **Model** page shows the trade-off between accuracy and coverage. At 70% confidence or higher, accuracy was 78.01%, but only 3,133 matches qualified (39.70% of the test set).
 
